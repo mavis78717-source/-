@@ -451,7 +451,7 @@
       <h3 id="recTitle">💳 信用卡對帳</h3>
       <button type="button" class="xbtn" onclick="closeRec()">✕</button>
     </div>
-    <div class="grid2" style="margin-bottom:10px;">
+    <div class="grid2" style="margin-bottom:6px;">
       <div>
         <span class="label">對帳期別</span>
         <input id="recCycle" type="month" class="field" onchange="renderRec()">
@@ -461,6 +461,7 @@
         <input id="recStmtAmt" type="number" class="field" placeholder="輸入帳單金額" oninput="saveStmtAmt()">
       </div>
     </div>
+    <div id="recCycleRange" class="note" style="margin-bottom:10px;"></div>
     <div class="rec-sum">
       <div class="rec-box"><small>已勾選對帳</small><strong id="recClearedAmt">NT$ 0</strong></div>
       <div class="rec-box"><small>帳單差額</small><strong id="recDiffAmt">NT$ 0</strong></div>
@@ -542,12 +543,45 @@ function renderAccIcon(a, size=24, round=false){
 const DEF_ACC = [
   {id:'a_cash',name:'現金錢包',iconType:'logo',logoId:'cash',icon:'💵',color:'#10B981',isCard:false,init:3800,limit:0,dueDay:25,remindDays:5},
   {id:'a_bank',name:'薪資帳戶',iconType:'logo',logoId:'bank',icon:'🏦',color:'#1E3A8A',isCard:false,init:42000,limit:0,dueDay:25,remindDays:5},
-  {id:'a_card',name:'國泰信用卡',iconType:'logo',logoId:'cathay',icon:'💳',color:'#00A859',isCard:true,init:0,limit:120000,dueDay:25,remindDays:5}
+  {id:'a_card',name:'國泰信用卡',iconType:'logo',logoId:'cathay',icon:'💳',color:'#00A859',isCard:true,init:0,limit:120000,billingDay:10,dueDay:25,remindDays:5}
 ];
 
 function cloneDefaultAcc(){ return JSON.parse(JSON.stringify(DEF_ACC)); }
 
 let state = {theme:'light',syncUrl:'',accounts:cloneDefaultAcc(),txs:[],customCats:{expense:[],income:[]},paidCycles:[],reconciledCycles:[],clearedTxIds:[],stmtAmounts:{}};
+
+
+function getBillingCycleInfo(card, dateStr){
+  const bDay = Math.min(Math.max(Number(card?.billingDay || 1), 1), 31);
+  const parts = String(dateStr || today()).split('-').map(Number);
+  let y = parts[0] || new Date().getFullYear();
+  let m = parts[1] || (new Date().getMonth() + 1);
+  const d = parts[2] || 1;
+  const maxCur = new Date(y, m, 0).getDate();
+  const effB = Math.min(bDay, maxCur);
+  let startY = y, startM = m;
+  if (d > effB) {
+    // After billing day -> belongs to next statement cycle
+    const nxt = new Date(y, m, 1);
+    startY = nxt.getFullYear();
+    startM = nxt.getMonth() + 1;
+  }
+  const prev = new Date(startY, startM - 2, 1);
+  const prevY = prev.getFullYear(), prevM = prev.getMonth() + 1;
+  const prevMax = new Date(prevY, prevM, 0).getDate();
+  const prevEff = Math.min(bDay, prevMax);
+  const startDate = `${prevY}-${pad2(prevM)}-${pad2(Math.min(prevEff + 1, prevMax))}`;
+  const endMax = new Date(startY, startM, 0).getDate();
+  const endEff = Math.min(bDay, endMax);
+  const endDate = `${startY}-${pad2(startM)}-${pad2(endEff)}`;
+  const cycleKeyStr = `${startY}-${pad2(startM)}`;
+  return {
+    cycle: cycleKeyStr,
+    label: `${startY}年${startM}月結帳週期`,
+    range: `${startDate} ～ ${endDate}`,
+    billingDay: bDay
+  };
+}
 
 const cycleKey = (card, refDate=new Date()) => {
   const y = refDate.getFullYear(), m = refDate.getMonth(), d = refDate.getDate();
@@ -678,7 +712,7 @@ function render(){
           <span class="rem-rec">${recDone?'✓ 已對帳':'待對帳'}</span>
           <strong>💳 ${esc(c.name)}</strong>
         </div>
-        <small>繳費期限 ${dueStr}（每月 ${c.dueDay} 號）・${recText}・${payText}</small>
+        <small>結帳日每月 ${c.billingDay||10} 號・繳費期限 ${dueStr}（每月 ${c.dueDay} 號）・${recText}・${payText}</small>
       </div>
       <div class="rem-actions">
         <button type="button" class="rec-btn" onclick="openRec('${c.id}','${refYM}')">${recDone?'查看對帳':'對帳'}</button>
@@ -690,7 +724,7 @@ function render(){
 
   accCards.innerHTML=state.accounts.map(a=>{
     const b=accBal(a);
-    const meta=a.isCard?`額度剩 ${fmt(Math.max(0,(a.limit||0)-b))}・${a.dueDay}號繳`:'現值帳戶';
+    const meta=a.isCard?`額度剩 ${fmt(Math.max(0,(a.limit||0)-b))}・結帳${a.billingDay||10}號/繳${a.dueDay}號`:'現值帳戶';
     return `<div class="acc-card" style="background:${a.color};" onclick="goTab('cfg');toggleAccEd('${a.id}')"><div class="acc-head">${renderAccIcon(a,26)}<small>${a.isCard?'信用卡':'帳戶'}・${esc(a.name)}</small></div><strong>${fmt(b)}</strong><span class="meta">${meta}</span></div>`;
   }).join('');
 
@@ -810,13 +844,13 @@ function renderCfg(){
   themeName.textContent=THEMES.find(t=>t.id===state.theme)?.name||'';
   themeGrid.innerHTML=THEMES.map(t=>`<button type="button" class="tcard ${state.theme===t.id?'active':''}" onclick="state.theme='${t.id}';document.documentElement.setAttribute('data-theme','${t.id}');save();renderCfg();"><div class="dots">${t.dots.map(d=>`<span class="dot" style="background:${d};"></span>`).join('')}</div><div style="font-size:13px;font-weight:800;">${t.name}</div></button>`).join('');
   accNew.innerHTML=accEdId==='__new__'?accForm(null):'';
-  accList.innerHTML=state.accounts.map(a=>`<div class="item"><div class="item-top"><div style="display:flex;align-items:center;gap:9px;">${renderAccIcon(a,32)}<div><div style="font-size:13px;font-weight:800;">${esc(a.name)}</div><div class="note">${a.isCard?'信用卡・帳單 '+fmt(accBal(a))+(isCycleReconciled(a.id,ym())?'・本期已對帳':'')+(isCyclePaid(a.id,ym())?'・已繳清':''):'帳戶・餘額 '+fmt(accBal(a))}</div></div></div>${a.isCard?`<button type="button" class="rec-btn" onclick="openRec('${a.id}',ym())">對帳</button>`:``}<button type="button" class="btn btn-s" onclick="toggleAccEd('${a.id}')">編輯</button></div>${accEdId===a.id?accForm(a):''}</div>`).join('');
+  accList.innerHTML=state.accounts.map(a=>`<div class="item"><div class="item-top"><div style="display:flex;align-items:center;gap:9px;">${renderAccIcon(a,32)}<div><div style="font-size:13px;font-weight:800;">${esc(a.name)}</div><div class="note">${a.isCard?'信用卡・結帳'+(a.billingDay||10)+'號/繳'+a.dueDay+'號・帳單 '+fmt(accBal(a))+(isCycleReconciled(a.id,ym())?'・本期已對帳':'')+(isCyclePaid(a.id,ym())?'・已繳清':''):'帳戶・餘額 '+fmt(accBal(a))}</div></div></div>${a.isCard?`<button type="button" class="rec-btn" onclick="openRec('${a.id}',ym())">對帳</button>`:``}<button type="button" class="btn btn-s" onclick="toggleAccEd('${a.id}')">編輯</button></div>${accEdId===a.id?accForm(a):''}</div>`).join('');
 }
 
 function accForm(a){
   const cur=a||{id:'',name:'',iconType:'logo',logoId:'bank',icon:'🏦',imageData:'',color:'#1E3A8A',isCard:false,init:0,limit:100000,dueDay:25,remindDays:5};
   const lid=cur.logoId||'bank';
-  return `<form class="inline-ed" onsubmit="saveAcc(event,'${cur.id}')"><div class="grid2"><div class="full"><span class="label">名稱</span><input name="name" class="field" value="${esc(cur.name)}" required></div><div class="full"><span class="label">銀行 / 錢包 LOGO（內建或自訂）</span><div class="logo-grid">${BRAND_LOGOS.map(b=>`<button type="button" class="logo-btn ${lid===b.id?'active':''}" onclick="selectAccLogo(this,'${b.id}','${b.color}')"><span class="avatar" style="width:28px;height:28px;background:${b.color};">${b.svg}</span><span>${b.name}</span></button>`).join('')}</div><input type="hidden" name="logoId" value="${esc(lid)}"><input type="hidden" name="iconType" value="${esc(cur.iconType||'logo')}"><input type="hidden" name="imageData" value="${esc(cur.imageData||'')}"></div><div class="full logo-upload-row"><span class="logo-preview" id="prev_${cur.id||'new'}">${renderAccIcon(cur,32)}</span><label class="btn btn-s" style="cursor:pointer;">上傳圖片<input type="file" accept="image/*" style="display:none;" onchange="handleLogoFile(event,this.closest('form'))"></label><input name="imgUrl" class="field" style="flex:1;min-width:120px;font-size:12px;" placeholder="或貼上圖片網址 (https://...)" value="${esc((cur.imageData||'').startsWith('http')?cur.imageData:'')}" onchange="handleLogoUrl(this.value,this.closest('form'))"><input name="emojiIcon" class="field" style="width:68px;text-align:center;" maxlength="4" placeholder="Emoji" value="${esc(cur.icon||'🏦')}" oninput="handleEmojiIcon(this.value,this.closest('form'))"></div><div><span class="label">初始餘額/帳單</span><input name="init" type="number" class="field" value="${cur.init||0}"></div><div><span class="label">顏色</span><input name="color" type="color" class="field" value="${cur.color||'#1E3A8A'}" style="padding:4px;height:40px;"></div><div><span class="label">類型</span><select name="isCard" class="field"><option value="0" ${!cur.isCard?'selected':''}>一般帳戶</option><option value="1" ${cur.isCard?'selected':''}>信用卡</option></select></div><div><span class="label">額度上限</span><input name="limit" type="number" class="field" value="${cur.limit||0}"></div><div><span class="label">繳費日</span><input name="dueDay" type="number" min="1" max="31" class="field" value="${cur.dueDay||25}"></div><div class="full"><button type="submit" class="btn btn-p">儲存帳戶</button></div></div></form>`;
+  return `<form class="inline-ed" onsubmit="saveAcc(event,'${cur.id}')"><div class="grid2"><div class="full"><span class="label">名稱</span><input name="name" class="field" value="${esc(cur.name)}" required></div><div class="full"><span class="label">銀行 / 錢包 LOGO（內建或自訂）</span><div class="logo-grid">${BRAND_LOGOS.map(b=>`<button type="button" class="logo-btn ${lid===b.id?'active':''}" onclick="selectAccLogo(this,'${b.id}','${b.color}')"><span class="avatar" style="width:28px;height:28px;background:${b.color};">${b.svg}</span><span>${b.name}</span></button>`).join('')}</div><input type="hidden" name="logoId" value="${esc(lid)}"><input type="hidden" name="iconType" value="${esc(cur.iconType||'logo')}"><input type="hidden" name="imageData" value="${esc(cur.imageData||'')}"></div><div class="full logo-upload-row"><span class="logo-preview" id="prev_${cur.id||'new'}">${renderAccIcon(cur,32)}</span><label class="btn btn-s" style="cursor:pointer;">上傳圖片<input type="file" accept="image/*" style="display:none;" onchange="handleLogoFile(event,this.closest('form'))"></label><input name="imgUrl" class="field" style="flex:1;min-width:120px;font-size:12px;" placeholder="或貼上圖片網址 (https://...)" value="${esc((cur.imageData||'').startsWith('http')?cur.imageData:'')}" onchange="handleLogoUrl(this.value,this.closest('form'))"><input name="emojiIcon" class="field" style="width:68px;text-align:center;" maxlength="4" placeholder="Emoji" value="${esc(cur.icon||'🏦')}" oninput="handleEmojiIcon(this.value,this.closest('form'))"></div><div><span class="label">初始餘額/帳單</span><input name="init" type="number" class="field" value="${cur.init||0}"></div><div><span class="label">顏色</span><input name="color" type="color" class="field" value="${cur.color||'#1E3A8A'}" style="padding:4px;height:40px;"></div><div><span class="label">類型</span><select name="isCard" class="field"><option value="0" ${!cur.isCard?'selected':''}>一般帳戶</option><option value="1" ${cur.isCard?'selected':''}>信用卡</option></select></div><div><span class="label">額度上限</span><input name="limit" type="number" class="field" value="${cur.limit||0}"></div><div><span class="label">結帳日（每月幾號）</span><input name="billingDay" type="number" min="1" max="31" class="field" value="${cur.billingDay||10}"></div><div><span class="label">繳費日</span><input name="dueDay" type="number" min="1" max="31" class="field" value="${cur.dueDay||25}"></div><div class="full"><button type="submit" class="btn btn-p">儲存帳戶</button></div></div></form>`;
 }
 function selectAccLogo(btn, logoId, color){
   btn.parentElement.querySelectorAll('.logo-btn').forEach(x=>x.classList.remove('active'));
@@ -877,7 +911,7 @@ function refreshFormPreview(form){
 function toggleAccEd(id){accEdId=accEdId===id?null:id;renderCfg();}
 function saveAcc(e,id){
   e.preventDefault();const f=e.target;
-  const logoId=f.logoId?f.logoId.value:'bank';const iconType=f.iconType?f.iconType.value:'logo';const imageData=f.imageData?f.imageData.value:'';const emoji=(f.emojiIcon&&f.emojiIcon.value.trim())||getBrand(logoId).emoji;const item={id:id||('a_'+Date.now()),name:f.name.value.trim(),iconType,logoId,imageData,icon:emoji,color:f.color.value,isCard:f.isCard.value==='1',init:Number(f.init.value||0),limit:Number(f.limit.value||0),dueDay:Number(f.dueDay.value||25),remindDays:5};
+  const logoId=f.logoId?f.logoId.value:'bank';const iconType=f.iconType?f.iconType.value:'logo';const imageData=f.imageData?f.imageData.value:'';const emoji=(f.emojiIcon&&f.emojiIcon.value.trim())||getBrand(logoId).emoji;const item={id:id||('a_'+Date.now()),name:f.name.value.trim(),iconType,logoId,imageData,icon:emoji,color:f.color.value,isCard:f.isCard.value==='1',init:Number(f.init.value||0),limit:Number(f.limit.value||0),billingDay:Number(f.billingDay?.value||10),dueDay:Number(f.dueDay.value||25),remindDays:5};
   if(id){const i=state.accounts.findIndex(x=>x.id===id);if(i!==-1)state.accounts[i]=item;}else state.accounts.push(item);
   accEdId=null;save();render();toast('已儲存帳戶');
 }
@@ -1089,8 +1123,16 @@ function saveStmtAmt(){
   save(); renderRecSummary(cyc);
 }
 function recTxList(cardId, cyc){
+  const card = state.accounts.find(a=>a.id===cardId);
   return state.txs
-    .filter(t => t.type==='expense' && t.from===cardId && (!cyc || (t.date||'').startsWith(cyc)))
+    .filter(t => {
+      if(t.type!=='expense' || t.from!==cardId) return false;
+      if(!cyc) return true;
+      if(card && card.billingDay){
+        return getBillingCycleInfo(card, t.date).cycle === cyc;
+      }
+      return (t.date||'').startsWith(cyc);
+    })
     .sort((a,b)=>b.date.localeCompare(a.date));
 }
 function toggleRecTx(txId){
@@ -1156,6 +1198,12 @@ function renderRec(){
       <strong style="font-size:14px;font-weight:900;color:var(--exp);white-space:nowrap;">${fmt(t.amt)}</strong>
     </div>`;
   }).join('') : '<div class="note" style="text-align:center;padding:16px 0;">此期別沒有符合的刷卡紀錄</div>';
+  const card = state.accounts.find(a=>a.id===recCardId);
+  const rangeEl = document.getElementById('recCycleRange');
+  if(rangeEl && card){
+    const info = getBillingCycleInfo(card, `${cyc}-${pad2(Math.min(Number(card.billingDay||10),28))}`);
+    rangeEl.textContent = `結帳日每月 ${card.billingDay||10} 號・區間：${info.range}`;
+  }
   renderRecSummary(cyc);
 }
 function finishRecCycle(goPay=false){
