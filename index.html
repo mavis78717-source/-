@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>MOZE 風格記帳本</title>
+  <title>我的記帳本 V13（自訂銀行/錢包 LOGO）</title>
   <link rel="icon" type="image/png" href="icon.png">
   <link rel="apple-touch-icon" href="icon.png">
   <meta name="apple-mobile-web-app-title" content="我的記帳本">
@@ -145,6 +145,22 @@
     .mhd h3{font-size:16px;font-weight:800;}
     .xbtn{width:30px;height:30px;border-radius:50%;background:var(--card3);font-weight:700;}
 
+
+    .avatar{display:inline-flex;align-items:center;justify-content:center;border-radius:10px;overflow:hidden;flex-shrink:0;font-weight:800;box-shadow:0 1px 4px rgba(0,0,0,.14);}
+    .avatar.round{border-radius:50%;}
+    .avatar img,.avatar svg{width:100%;height:100%;object-fit:cover;display:block;}
+    .acc-head{display:flex;align-items:center;gap:8px;}
+    .pm-opt-left{display:flex;align-items:center;gap:10px;}
+    .pm-picker-val{display:inline-flex;align-items:center;gap:6px;color:var(--primary);}
+    .logo-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px;}
+    .logo-btn{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 3px;border-radius:10px;border:2px solid var(--border);background:var(--card);font-size:10px;font-weight:700;color:var(--sub);}
+    .logo-btn.active{border-color:var(--primary);background:var(--soft);color:var(--primary);}
+
+
+    .logo-upload-row{display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap;}
+    .logo-preview{width:34px;height:34px;border-radius:10px;border:1px solid var(--border);background:var(--card2);display:inline-flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;}
+    .v13-badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:800;background:rgba(255,255,255,.18);color:#fff;margin-left:6px;}
+
     /* MOZE 新增紀錄介面 */
     .moze-top-bar{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
     .moze-cat-strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none;margin-bottom:10px;}
@@ -176,7 +192,7 @@
 <div class="shell">
   <header class="hero">
     <div class="hero-top">
-      <div class="brand"><span>🫧</span><span>MOZE 風格記帳</span></div>
+      <div class="brand"><span>🫧</span><span>我的記帳本</span><span class="v13-badge">V13</span></div>
       <div class="mctl">
         <button type="button" onclick="shiftMonth(-1)">‹</button>
         <span id="mLbl"></span>
@@ -286,12 +302,12 @@
       <!-- 2. 支付方式：彈窗點選 -->
       <button type="button" class="moze-picker-btn" onclick="openPmPicker('from')">
         <span id="fromPickerLbl">💳 支付方式</span>
-        <span id="fromPickerVal" style="color:var(--primary);">選擇帳戶 ›</span>
+        <span id="fromPickerVal" class="pm-picker-val">選擇帳戶 ›</span>
       </button>
 
       <button type="button" id="toPickerBtn" class="moze-picker-btn" style="display:none;" onclick="openPmPicker('to')">
         <span>📥 轉入帳戶 / 繳費信用卡</span>
-        <span id="toPickerVal" style="color:var(--trn);">選擇帳戶 ›</span>
+        <span id="toPickerVal" class="pm-picker-val">選擇帳戶 ›</span>
       </button>
 
       <!-- 日期與備註獨立分行 -->
@@ -378,10 +394,40 @@ const CATS = {
     {id:'oth',name:'其他',icon:'✨',color:'#64748B'}
   ]
 };
+const V13_KEY = 'et_v13_state_v1';
+const BRAND_LOGOS = [
+  {id:'cathay',name:'國泰世華',color:'#00A859',emoji:'🌳',svg:'<svg viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="#00A859"/><circle cx="24" cy="24" r="13" fill="none" stroke="#FFF" stroke-width="3.2"/><path d="M18 28c2-7 8-11 13-11-2 6-6 11-13 11z" fill="#FFF"/></svg>'},
+  {id:'ctbc',name:'中國信託',color:'#007A5E',emoji:'💠',svg:'<svg viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="#007A5E"/><path d="M24 9L38 24 24 39 10 24z" fill="none" stroke="#FFF" stroke-width="3"/><circle cx="24" cy="24" r="6" fill="#A3E635"/></svg>'},
+  {id:'taishin',name:'台新銀行',color:'#E60012',emoji:'🔴',svg:'<svg viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="#E60012"/><path d="M14 16h20v5H26.5v14h-5V21H14z" fill="#FFF"/><circle cx="35" cy="33" r="3.5" fill="#FDE047"/></svg>'},
+  {id:'fubon',name:'台北富邦',color:'#005BAC',emoji:'🔷',svg:'<svg viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="#005BAC"/><path d="M13 33L24 12l11 21h-6.2L24 23.2 19.2 33z" fill="#FFF"/><rect x="17" y="34" width="14" height="3.5" rx="1.7" fill="#38BDF8"/></svg>'},
+  {id:'esun',name:'玉山銀行',color:'#008B45',emoji:'⛰️',svg:'<svg viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="#008B45"/><path d="M9 34L20 15l6 10 5-7 8 16z" fill="#FFF"/><circle cx="35" cy="15" r="4" fill="#FACC15"/></svg>'},
+  {id:'cash',name:'現金錢包',color:'#10B981',emoji:'💵',svg:'<svg viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="#10B981"/><rect x="10" y="15" width="28" height="18" rx="4" fill="#ECFDF5"/><circle cx="24" cy="24" r="4.5" fill="#10B981"/></svg>'},
+  {id:'bank',name:'銀行帳戶',color:'#1E3A8A',emoji:'🏦',svg:'<svg viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="#1E3A8A"/><path d="M12 34V18l12-7 12 7v16H12z" fill="none" stroke="#FFF" stroke-width="3"/><rect x="20" y="24" width="8" height="10" fill="#BFDBFE"/></svg>'},
+  {id:'easycard',name:'悠遊卡',color:'#0284C7',emoji:'🚇',svg:'<svg viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="#0284C7"/><rect x="10" y="15" width="28" height="18" rx="4" fill="#FFF"/><rect x="14" y="20" width="8" height="6" rx="1.5" fill="#0284C7"/><line x1="25" y1="22" x2="34" y2="22" stroke="#0284C7" stroke-width="2.5" stroke-linecap="round"/></svg>'},
+  {id:'bot',name:'臺灣銀行',color:'#0066B3',emoji:'🏛️',svg:'<svg viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="#0066B3"/><circle cx="24" cy="24" r="13" fill="none" stroke="#FFF" stroke-width="3"/><path d="M15 24h18M24 15v18" stroke="#FACC15" stroke-width="3"/></svg>'},
+  {id:'sinopac',name:'永豐銀行',color:'#C8102E',emoji:'🟥',svg:'<svg viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="#C8102E"/><rect x="13" y="14" width="22" height="20" rx="5" fill="none" stroke="#FFF" stroke-width="3"/><circle cx="24" cy="24" r="4.5" fill="#FDE047"/></svg>'},
+  {id:'esun_c',name:'玉山信用卡',color:'#008B45',emoji:'💳',svg:'<svg viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="#008B45"/><path d="M9 34L20 15l6 10 5-7 8 16z" fill="#FFF"/><circle cx="35" cy="15" r="4" fill="#FACC15"/></svg>'},
+  {id:'linepay',name:'LINE Pay',color:'#00B900',emoji:'💚',svg:'<svg viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="#00B900"/><rect x="11" y="14" width="26" height="18" rx="7" fill="#FFF"/><text x="24" y="27" text-anchor="middle" font-size="10" font-weight="900" fill="#00B900">PAY</text></svg>'},
+  {id:'jkopay',name:'街口支付',color:'#E11D48',emoji:'🔴',svg:'<svg viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="#E11D48"/><rect x="12" y="13" width="24" height="22" rx="6" fill="none" stroke="#FFF" stroke-width="3"/><circle cx="24" cy="24" r="5" fill="#FFF"/></svg>'},
+  {id:'ipass',name:'iPASS MONEY',color:'#0EA5E9',emoji:'💠',svg:'<svg viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="#0EA5E9"/><path d="M13 31L24 14l11 17H13z" fill="#FFF"/></svg>'},
+  {id:'applepay',name:'Apple Pay',color:'#111827',emoji:'',svg:'<svg viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="#111827"/><rect x="11" y="15" width="26" height="18" rx="4" fill="none" stroke="#FFF" stroke-width="2.5"/><text x="24" y="27" text-anchor="middle" font-size="9" font-weight="800" fill="#FFF">Pay</text></svg>'},
+  {id:'custom',name:'自訂圖片',color:'#475569',emoji:'🖼️',svg:'<svg viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="#475569"/><rect x="11" y="13" width="26" height="22" rx="4" fill="none" stroke="#FFF" stroke-width="2.5"/><circle cx="19" cy="20" r="2.5" fill="#FDE047"/><path d="M14 31l7-7 5 5 4-4 4 6z" fill="#FFF"/></svg>'},
+];
+const getBrand = id => BRAND_LOGOS.find(b=>b.id===id) || BRAND_LOGOS[5];
+function renderAccIcon(a, size=24, round=false){
+  if(a && a.iconType==='image' && a.imageData){
+    return `<span class="avatar ${round?'round':''}" style="width:${size}px;height:${size}px;background:#fff;border:1px solid var(--border);"><img src="${esc(a.imageData)}" alt="${esc(a.name)}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';"><span style="display:none;width:100%;height:100%;align-items:center;justify-content:center;">${getBrand(a.logoId).svg}</span></span>`;
+  }
+  if(a && a.iconType==='emoji' && a.icon){
+    return `<span class="avatar round" style="width:${size}px;height:${size}px;background:rgba(255,255,255,.22);font-size:${Math.max(12,Math.round(size*.56))}px;">${esc(a.icon)}</span>`;
+  }
+  const b = getBrand(a && a.logoId);
+  return `<span class="avatar ${round?'round':''}" style="width:${size}px;height:${size}px;background:${esc((a&&a.color)||b.color)};">${b.svg}</span>`;
+}
 const DEF_ACC = [
-  {id:'a_cash',name:'現金錢包',color:'#10B981',isCard:false,init:3800,limit:0,dueDay:25,remindDays:5},
-  {id:'a_bank',name:'薪資帳戶',color:'#1E3A8A',isCard:false,init:42000,limit:0,dueDay:25,remindDays:5},
-  {id:'a_card',name:'國泰信用卡',color:'#00A859',isCard:true,init:0,limit:120000,dueDay:25,remindDays:5}
+  {id:'a_cash',name:'現金錢包',iconType:'logo',logoId:'cash',icon:'💵',color:'#10B981',isCard:false,init:3800,limit:0,dueDay:25,remindDays:5},
+  {id:'a_bank',name:'薪資帳戶',iconType:'logo',logoId:'bank',icon:'🏦',color:'#1E3A8A',isCard:false,init:42000,limit:0,dueDay:25,remindDays:5},
+  {id:'a_card',name:'國泰信用卡',iconType:'logo',logoId:'cathay',icon:'💳',color:'#00A859',isCard:true,init:0,limit:120000,dueDay:25,remindDays:5}
 ];
 
 function cloneDefaultAcc(){ return JSON.parse(JSON.stringify(DEF_ACC)); }
@@ -413,7 +459,7 @@ function load(){
   document.documentElement.setAttribute('data-theme',state.theme);
   document.getElementById('syncUrl').value=state.syncUrl||'';
 }
-function save(){localStorage.setItem(KEY,JSON.stringify(state));}
+function save(){localStorage.setItem(KEY,JSON.stringify(state));try{localStorage.setItem(V13_KEY,JSON.stringify({version:13,theme:state.theme,accounts:state.accounts,transactions:state.txs,syncUrl:state.syncUrl}));}catch(_){}}
 function saveSyncUrl(){state.syncUrl=document.getElementById('syncUrl').value.trim();save();toast('已儲存同步網址');}
 
 function accBal(a){
@@ -476,7 +522,7 @@ function render(){
   accCards.innerHTML=state.accounts.map(a=>{
     const b=accBal(a);
     const meta=a.isCard?`額度剩 ${fmt(Math.max(0,(a.limit||0)-b))}・${a.dueDay}號繳`:'現值帳戶';
-    return `<div class="acc-card" style="background:${a.color};" onclick="goTab('cfg');toggleAccEd('${a.id}')"><small>${a.isCard?'信用卡':'帳戶'}・${esc(a.name)}</small><strong>${fmt(b)}</strong><span class="meta">${meta}</span></div>`;
+    return `<div class="acc-card" style="background:${a.color};" onclick="goTab('cfg');toggleAccEd('${a.id}')"><div class="acc-head">${renderAccIcon(a,26)}<small>${a.isCard?'信用卡':'帳戶'}・${esc(a.name)}</small></div><strong>${fmt(b)}</strong><span class="meta">${meta}</span></div>`;
   }).join('');
 
   const cmap={};mTx.filter(t=>t.type==='expense').forEach(t=>cmap[t.cat]=(cmap[t.cat]||0)+t.amt);
@@ -525,17 +571,74 @@ function renderCfg(){
   themeName.textContent=THEMES.find(t=>t.id===state.theme)?.name||'';
   themeGrid.innerHTML=THEMES.map(t=>`<button type="button" class="tcard ${state.theme===t.id?'active':''}" onclick="state.theme='${t.id}';document.documentElement.setAttribute('data-theme','${t.id}');save();renderCfg();"><div class="dots">${t.dots.map(d=>`<span class="dot" style="background:${d};"></span>`).join('')}</div><div style="font-size:13px;font-weight:800;">${t.name}</div></button>`).join('');
   accNew.innerHTML=accEdId==='__new__'?accForm(null):'';
-  accList.innerHTML=state.accounts.map(a=>`<div class="item"><div class="item-top"><div><div style="font-size:13px;font-weight:800;">${esc(a.name)}</div><div class="note">${a.isCard?'信用卡・帳單 '+fmt(accBal(a)):'帳戶・餘額 '+fmt(accBal(a))}</div></div><button type="button" class="btn btn-s" onclick="toggleAccEd('${a.id}')">編輯</button></div>${accEdId===a.id?accForm(a):''}</div>`).join('');
+  accList.innerHTML=state.accounts.map(a=>`<div class="item"><div class="item-top"><div style="display:flex;align-items:center;gap:9px;">${renderAccIcon(a,32)}<div><div style="font-size:13px;font-weight:800;">${esc(a.name)}</div><div class="note">${a.isCard?'信用卡・帳單 '+fmt(accBal(a)):'帳戶・餘額 '+fmt(accBal(a))}</div></div></div><button type="button" class="btn btn-s" onclick="toggleAccEd('${a.id}')">編輯</button></div>${accEdId===a.id?accForm(a):''}</div>`).join('');
 }
 
 function accForm(a){
-  const cur=a||{id:'',name:'',color:'#1E3A8A',isCard:false,init:0,limit:100000,dueDay:25,remindDays:5};
-  return `<form class="inline-ed" onsubmit="saveAcc(event,'${cur.id}')"><div class="grid2"><div class="full"><span class="label">名稱</span><input name="name" class="field" value="${esc(cur.name)}" required></div><div><span class="label">初始餘額/帳單</span><input name="init" type="number" class="field" value="${cur.init||0}"></div><div><span class="label">顏色</span><input name="color" type="color" class="field" value="${cur.color||'#1E3A8A'}" style="padding:4px;height:40px;"></div><div><span class="label">類型</span><select name="isCard" class="field"><option value="0" ${!cur.isCard?'selected':''}>一般帳戶</option><option value="1" ${cur.isCard?'selected':''}>信用卡</option></select></div><div><span class="label">額度上限</span><input name="limit" type="number" class="field" value="${cur.limit||0}"></div><div><span class="label">繳費日</span><input name="dueDay" type="number" min="1" max="31" class="field" value="${cur.dueDay||25}"></div><div class="full"><button type="submit" class="btn btn-p">儲存帳戶</button></div></div></form>`;
+  const cur=a||{id:'',name:'',iconType:'logo',logoId:'bank',icon:'🏦',imageData:'',color:'#1E3A8A',isCard:false,init:0,limit:100000,dueDay:25,remindDays:5};
+  const lid=cur.logoId||'bank';
+  return `<form class="inline-ed" onsubmit="saveAcc(event,'${cur.id}')"><div class="grid2"><div class="full"><span class="label">名稱</span><input name="name" class="field" value="${esc(cur.name)}" required></div><div class="full"><span class="label">銀行 / 錢包 LOGO（內建或自訂）</span><div class="logo-grid">${BRAND_LOGOS.map(b=>`<button type="button" class="logo-btn ${lid===b.id?'active':''}" onclick="selectAccLogo(this,'${b.id}','${b.color}')"><span class="avatar" style="width:28px;height:28px;background:${b.color};">${b.svg}</span><span>${b.name}</span></button>`).join('')}</div><input type="hidden" name="logoId" value="${esc(lid)}"><input type="hidden" name="iconType" value="${esc(cur.iconType||'logo')}"><input type="hidden" name="imageData" value="${esc(cur.imageData||'')}"></div><div class="full logo-upload-row"><span class="logo-preview" id="prev_${cur.id||'new'}">${renderAccIcon(cur,32)}</span><label class="btn btn-s" style="cursor:pointer;">上傳圖片<input type="file" accept="image/*" style="display:none;" onchange="handleLogoFile(event,this.closest('form'))"></label><input name="imgUrl" class="field" style="flex:1;min-width:120px;font-size:12px;" placeholder="或貼上圖片網址 (https://...)" value="${esc((cur.imageData||'').startsWith('http')?cur.imageData:'')}" onchange="handleLogoUrl(this.value,this.closest('form'))"><input name="emojiIcon" class="field" style="width:68px;text-align:center;" maxlength="4" placeholder="Emoji" value="${esc(cur.icon||'🏦')}" oninput="handleEmojiIcon(this.value,this.closest('form'))"></div><div><span class="label">初始餘額/帳單</span><input name="init" type="number" class="field" value="${cur.init||0}"></div><div><span class="label">顏色</span><input name="color" type="color" class="field" value="${cur.color||'#1E3A8A'}" style="padding:4px;height:40px;"></div><div><span class="label">類型</span><select name="isCard" class="field"><option value="0" ${!cur.isCard?'selected':''}>一般帳戶</option><option value="1" ${cur.isCard?'selected':''}>信用卡</option></select></div><div><span class="label">額度上限</span><input name="limit" type="number" class="field" value="${cur.limit||0}"></div><div><span class="label">繳費日</span><input name="dueDay" type="number" min="1" max="31" class="field" value="${cur.dueDay||25}"></div><div class="full"><button type="submit" class="btn btn-p">儲存帳戶</button></div></div></form>`;
+}
+function selectAccLogo(btn, logoId, color){
+  btn.parentElement.querySelectorAll('.logo-btn').forEach(x=>x.classList.remove('active'));
+  btn.classList.add('active');
+  const form = btn.closest('form');
+  form.logoId.value = logoId;
+  form.color.value = color;
+  if(logoId !== 'custom'){ form.iconType.value = 'logo'; form.imageData.value = ''; }
+  refreshFormPreview(form);
+}
+function handleLogoFile(e, form){
+  const f = e.target.files?.[0]; if(!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const cvs = document.createElement('canvas');
+      const maxS = 128;
+      const ratio = Math.min(maxS/img.width, maxS/img.height, 1);
+      cvs.width = Math.max(1, Math.round(img.width*ratio));
+      cvs.height = Math.max(1, Math.round(img.height*ratio));
+      cvs.getContext('2d').drawImage(img,0,0,cvs.width,cvs.height);
+      form.imageData.value = cvs.toDataURL('image/png', 0.85);
+      form.iconType.value = 'image';
+      form.logoId.value = 'custom';
+      refreshFormPreview(form);
+      toast('已載入自訂 LOGO 圖片');
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(f);
+}
+function handleLogoUrl(url, form){
+  const u = (url||'').trim();
+  if(!u){ form.iconType.value='logo'; form.imageData.value=''; }
+  else { form.imageData.value=u; form.iconType.value='image'; form.logoId.value='custom'; }
+  refreshFormPreview(form);
+}
+function handleEmojiIcon(val, form){
+  if((val||'').trim() && form.iconType.value !== 'image'){
+    form.iconType.value = 'emoji';
+  }
+  refreshFormPreview(form);
+}
+function refreshFormPreview(form){
+  const prev = form.querySelector('.logo-preview');
+  if(!prev) return;
+  const mock = {
+    name: form.name.value || '帳戶',
+    iconType: form.iconType.value,
+    logoId: form.logoId.value,
+    imageData: form.imageData.value,
+    icon: form.emojiIcon.value || '🏦',
+    color: form.color.value
+  };
+  prev.innerHTML = renderAccIcon(mock, 32);
 }
 function toggleAccEd(id){accEdId=accEdId===id?null:id;renderCfg();}
 function saveAcc(e,id){
   e.preventDefault();const f=e.target;
-  const item={id:id||('a_'+Date.now()),name:f.name.value.trim(),color:f.color.value,isCard:f.isCard.value==='1',init:Number(f.init.value||0),limit:Number(f.limit.value||0),dueDay:Number(f.dueDay.value||25),remindDays:5};
+  const logoId=f.logoId?f.logoId.value:'bank';const iconType=f.iconType?f.iconType.value:'logo';const imageData=f.imageData?f.imageData.value:'';const emoji=(f.emojiIcon&&f.emojiIcon.value.trim())||getBrand(logoId).emoji;const item={id:id||('a_'+Date.now()),name:f.name.value.trim(),iconType,logoId,imageData,icon:emoji,color:f.color.value,isCard:f.isCard.value==='1',init:Number(f.init.value||0),limit:Number(f.limit.value||0),dueDay:Number(f.dueDay.value||25),remindDays:5};
   if(id){const i=state.accounts.findIndex(x=>x.id===id);if(i!==-1)state.accounts[i]=item;}else state.accounts.push(item);
   accEdId=null;save();render();toast('已儲存帳戶');
 }
@@ -546,7 +649,7 @@ function openPmPicker(target){
   document.getElementById('pmPickerTitle').textContent=isTo?'選擇轉入帳戶 / 繳費信用卡':(txType==='transfer'?'選擇扣款帳戶':'選擇支付方式');
   const list=isTo?state.accounts.filter(a=>a.id!==txFrom):state.accounts.filter(a=>txType!=='transfer'||!a.isCard);
   const curId=isTo?txTo:txFrom;
-  document.getElementById('pmPickerList').innerHTML=list.map(a=>`<button type="button" class="pm-opt ${a.id===curId?'active':''}" onclick="pickPm('${a.id}')"><div style="display:flex;align-items:center;gap:10px;"><span style="width:12px;height:12px;border-radius:50%;background:${esc(a.color)};display:inline-block;"></span><div><strong>${esc(a.name)}</strong><small>${a.isCard?'信用卡':'帳戶'}</small></div></div><strong style="font-size:13px;">${fmt(accBal(a))}</strong></button>`).join('');
+  document.getElementById('pmPickerList').innerHTML=list.map(a=>`<button type="button" class="pm-opt ${a.id===curId?'active':''}" onclick="pickPm('${a.id}')"><div class="pm-opt-left">${renderAccIcon(a,32)}<div><strong>${esc(a.name)}</strong><small>${a.isCard?'信用卡':'帳戶'}</small></div></div><strong style="font-size:13px;">${fmt(accBal(a))}</strong></button>`).join('');
   document.getElementById('pmPickerModal').classList.add('open');
 }
 function closePmPicker(){document.getElementById('pmPickerModal').classList.remove('open');}
@@ -580,11 +683,11 @@ function renderTxForm(){
   const fromList=state.accounts.filter(a=>txType!=='transfer'||!a.isCard);
   if(!fromList.some(a=>a.id===txFrom))txFrom=fromList[0]?.id||'';
   const fromAcc=state.accounts.find(a=>a.id===txFrom);
-  document.getElementById('fromPickerVal').textContent=fromAcc?`${fromAcc.name} ›`:'選擇帳戶 ›';
+  document.getElementById('fromPickerVal').innerHTML=fromAcc?`${renderAccIcon(fromAcc,20)}<span>${esc(fromAcc.name)} ›</span>`:'<span>選擇帳戶 ›</span>';
   const toList=state.accounts.filter(a=>a.id!==txFrom);
   if(!toList.some(a=>a.id===txTo))txTo=toList[0]?.id||'';
   const toAcc=state.accounts.find(a=>a.id===txTo);
-  document.getElementById('toPickerVal').textContent=toAcc?`${toAcc.name} ›`:'選擇帳戶 ›';
+  document.getElementById('toPickerVal').innerHTML=toAcc?`${renderAccIcon(toAcc,20)}<span>${esc(toAcc.name)} ›</span>`:'<span>選擇帳戶 ›</span>';
 }
 function saveTx(e){
   e.preventDefault();const amt=evalExpr(txAmt.value);if(!amt||amt<=0){toast('請輸入金額');return;}
