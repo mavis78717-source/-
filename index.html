@@ -184,6 +184,42 @@
     .pm-opt strong{font-size:14px;font-weight:800;display:block;}
     .pm-opt small{font-size:11px;color:var(--muted);}
 
+
+    .rem-cycle{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:800;background:var(--card);color:var(--warn);border:1px solid #FCD34D;margin-right:6px;}
+    .rem-paid{background:var(--incS);border-color:#6EE7B7;}
+    .rem-paid strong{color:var(--inc);}
+    .rem-paid .rem-cycle{color:var(--inc);border-color:#6EE7B7;}
+    .rem-actions{display:flex;flex-direction:column;gap:5px;flex-shrink:0;}
+
+
+
+    .rem-rec{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:800;background:var(--soft);color:var(--primary);border:1px solid var(--softB);margin-right:6px;}
+    .rem-status-row{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-bottom:3px;}
+
+    .rec-btn{padding:6px 10px;border-radius:10px;font-size:11px;font-weight:800;background:var(--soft);color:var(--primary);border:1px solid var(--softB);}
+    .rec-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;}
+    .rec-box{background:var(--card2);border:1px solid var(--border);border-radius:14px;padding:9px;text-align:center;}
+    .rec-box small{display:block;font-size:10px;color:var(--muted);font-weight:700;}
+    .rec-box strong{display:block;font-size:13px;font-weight:900;margin-top:2px;}
+    .rec-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 8px;border-bottom:1px solid var(--border);border-radius:12px;}
+    .rec-row:last-child{border-bottom:none;}
+    .rec-row.cleared{background:var(--incS);opacity:.92;}
+    .rec-chk{width:22px;height:22px;border-radius:7px;border:2px solid var(--primary);display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;flex-shrink:0;background:var(--card);color:var(--inc);}
+    .rec-chk.on{background:var(--inc);border-color:var(--inc);color:#fff;}
+    .rec-tag{display:inline-flex;align-items:center;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:800;margin-left:5px;}
+    .rec-tag.ok{background:var(--incS);color:var(--inc);}
+    .rec-tag.wait{background:var(--warnS);color:var(--warn);}
+    .rec-diff-ok{color:var(--inc);}
+    .rec-diff-bad{color:var(--exp);}
+
+
+    .inst-box{background:var(--card2);border:1px solid var(--border);border-radius:16px;padding:10px 12px;margin-bottom:8px;}
+    .inst-top{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+    .inst-toggle{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:800;cursor:pointer;}
+    .inst-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;}
+    .inst-prev{font-size:11px;color:var(--primary);font-weight:700;margin-top:6px;}
+    .inst-badge{display:inline-flex;align-items:center;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:800;background:var(--soft);color:var(--primary);margin-left:5px;}
+
     .toast{position:fixed;top:calc(16px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:rgba(15,23,42,.92);color:#fff;padding:8px 18px;border-radius:999px;font-size:12px;font-weight:700;display:none;z-index:90;}
     .toast.show{display:block;}
   </style>
@@ -318,6 +354,38 @@
         <input id="txNote" class="field" maxlength="50" placeholder="備註（例：午餐、3期分期、國泰卡費）">
       </div>
 
+      <!-- 信用卡分期設定 -->
+      <div id="instBox" class="inst-box" style="display:none;">
+        <div class="inst-top">
+          <label class="inst-toggle">
+            <input type="checkbox" id="instEnabled" onchange="toggleInstUI()">
+            <span>💳 信用卡分期</span>
+          </label>
+          <span id="instHint" class="note">依期數自動攤還至各月</span>
+        </div>
+        <div id="instFields" style="display:none;">
+          <div class="inst-grid">
+            <div>
+              <span class="label">期數</span>
+              <select id="instMonths" class="field" onchange="updateInstPreview()">
+                <option value="3">3 期</option>
+                <option value="6">6 期</option>
+                <option value="12">12 期</option>
+                <option value="24">24 期</option>
+              </select>
+            </div>
+            <div>
+              <span class="label">攤還方式</span>
+              <select id="instMode" class="field" onchange="updateInstPreview()">
+                <option value="spread">分期攤還（按月入帳）</option>
+                <option value="single">僅記總額（註記期數）</option>
+              </select>
+            </div>
+          </div>
+          <div id="instPreview" class="inst-prev"></div>
+        </div>
+      </div>
+
       <!-- 3. 金額輸入框（自動跳出下方計算機） -->
       <div class="moze-amt-row">
         <span id="mozeSign" style="font-size:22px;font-weight:900;color:var(--exp);">-</span>
@@ -363,6 +431,44 @@
       <button type="button" class="xbtn" onclick="closePmPicker()">✕</button>
     </div>
     <div id="pmPickerList"></div>
+  </div>
+</div>
+
+
+<!-- 信用卡對帳 Modal -->
+<div id="recModal" class="modal" onclick="if(event.target===this)closeRec()">
+  <div class="sheet" style="max-height:92vh;">
+    <div class="mhd">
+      <h3 id="recTitle">💳 信用卡對帳</h3>
+      <button type="button" class="xbtn" onclick="closeRec()">✕</button>
+    </div>
+    <div class="grid2" style="margin-bottom:10px;">
+      <div>
+        <span class="label">對帳期別</span>
+        <input id="recCycle" type="month" class="field" onchange="renderRec()">
+      </div>
+      <div>
+        <span class="label">銀行帳單總金額（NT$）</span>
+        <input id="recStmtAmt" type="number" class="field" placeholder="輸入帳單金額" oninput="saveStmtAmt()">
+      </div>
+    </div>
+    <div class="rec-sum">
+      <div class="rec-box"><small>已勾選對帳</small><strong id="recClearedAmt">NT$ 0</strong></div>
+      <div class="rec-box"><small>帳單差額</small><strong id="recDiffAmt">NT$ 0</strong></div>
+      <div class="rec-box"><small>核對進度</small><strong id="recProg">0 / 0</strong></div>
+    </div>
+    <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
+      <button type="button" class="btn btn-s" style="flex:1;" onclick="setRecFilter('all')">全部</button>
+      <button type="button" class="btn btn-s" style="flex:1;" onclick="setRecFilter('unmatched')">未對帳</button>
+      <button type="button" class="btn btn-s" style="flex:1;" onclick="setRecFilter('matched')">已對帳</button>
+      <button type="button" class="btn btn-g" onclick="toggleAllRec(true)">全勾</button>
+    </div>
+    <div id="recList" class="card" style="padding:6px 10px;margin-bottom:10px;"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button type="button" class="btn btn-g" onclick="closeRec()">關閉</button>
+      <button type="button" class="btn btn-s" style="flex:1;" onclick="finishRecCycle(false)">僅儲存對帳完成</button>
+      <button type="button" class="btn btn-p" style="flex:1;" onclick="finishRecCycle(true)">去繳此期卡費</button>
+    </div>
   </div>
 </div>
 
@@ -432,7 +538,29 @@ const DEF_ACC = [
 
 function cloneDefaultAcc(){ return JSON.parse(JSON.stringify(DEF_ACC)); }
 
-let state = {theme:'light',syncUrl:'',accounts:cloneDefaultAcc(),txs:[]};
+let state = {theme:'light',syncUrl:'',accounts:cloneDefaultAcc(),txs:[],paidCycles:[],reconciledCycles:[],clearedTxIds:[],stmtAmounts:{}};
+
+const cycleKey = (card, refDate=new Date()) => {
+  const y = refDate.getFullYear(), m = refDate.getMonth(), d = refDate.getDate();
+  const dueDay = Math.min(Number(card.dueDay||25), 28);
+  // If dueDay is already 4+ days ago, user might be looking at next cycle; keep current cycle unless marked paid
+  return `${y}-${pad2(m+1)}`;
+};
+const cycleDueDateStr = (card, cycleStr) => {
+  const [y, m] = String(cycleStr || ym()).split('-').map(Number);
+  const maxDay = new Date(y, m, 0).getDate();
+  const day = Math.min(Number(card.dueDay || 25), maxDay);
+  return `${y}-${pad2(m)}-${pad2(day)}`;
+};
+const cycleLabel = (cycleStr) => {
+  const [y, m] = String(cycleStr || ym()).split('-').map(Number);
+  return `${y}年${m}月帳單`;
+};
+const isCyclePaid = (cardId, cycleStr) => Array.isArray(state.paidCycles) && state.paidCycles.includes(`${cardId}@${cycleStr}`);
+
+const isCycleReconciled = (cardId, cycleStr) => Array.isArray(state.reconciledCycles) && state.reconciledCycles.includes(`${cardId}@${cycleStr}`);
+
+
 let cy = new Date().getFullYear(), cm = new Date().getMonth();
 let tab='home', filterType='all', accEdId=null, txType='expense', txCat='food', txFrom='a_cash', txTo='a_card', pmPickerTarget='from';
 
@@ -446,7 +574,7 @@ const toast = m => {const el=document.getElementById('toast');el.textContent=m;e
 function load(){
   try{
     const raw=JSON.parse(localStorage.getItem(KEY)||'null');
-    if(raw){state={...state,...raw,accounts:raw.accounts?.length?raw.accounts:cloneDefaultAcc(),txs:raw.txs||[]};}
+    if(raw){state={...state,...raw,accounts:raw.accounts?.length?raw.accounts:cloneDefaultAcc(),txs:raw.txs||[],paidCycles:Array.isArray(raw.paidCycles)?raw.paidCycles:[],reconciledCycles:Array.isArray(raw.reconciledCycles)?raw.reconciledCycles:[],clearedTxIds:Array.isArray(raw.clearedTxIds)?raw.clearedTxIds:[],stmtAmounts:(raw.stmtAmounts&&typeof raw.stmtAmounts==='object')?raw.stmtAmounts:{}};}
     else{
       state.txs=[
         {id:'t1',type:'income',cat:'sal',from:'a_bank',to:'',amt:48000,date:`${ym()}-05`,note:'薪資入帳'},
@@ -459,7 +587,7 @@ function load(){
   document.documentElement.setAttribute('data-theme',state.theme);
   document.getElementById('syncUrl').value=state.syncUrl||'';
 }
-function save(){localStorage.setItem(KEY,JSON.stringify(state));try{localStorage.setItem(V13_KEY,JSON.stringify({version:13,theme:state.theme,accounts:state.accounts,transactions:state.txs,syncUrl:state.syncUrl}));}catch(_){}}
+function save(){localStorage.setItem(KEY,JSON.stringify(state));try{localStorage.setItem(V13_KEY,JSON.stringify({version:13,theme:state.theme,accounts:state.accounts,transactions:state.txs,paidCycles:state.paidCycles,reconciledCycles:state.reconciledCycles,clearedTxIds:state.clearedTxIds,stmtAmounts:state.stmtAmounts,syncUrl:state.syncUrl}));}catch(_){}}
 function saveSyncUrl(){state.syncUrl=document.getElementById('syncUrl').value.trim();save();toast('已儲存同步網址');}
 
 function accBal(a){
@@ -515,9 +643,41 @@ function render(){
   state.accounts.forEach(a=>{const b=accBal(a);if(a.isCard)debt+=Math.max(0,b);else assets+=b;});
   netWorth.textContent=fmt(assets-debt);
 
-  const dayNow=new Date().getDate();
-  const dueCards=state.accounts.filter(a=>a.isCard&&(a.dueDay-dayNow)<=Number(a.remindDays||5)&&(a.dueDay-dayNow)>=-3);
-  dueBox.innerHTML=dueCards.map(c=>`<div class="rem"><div><strong>💳 ${esc(c.name)} 繳費提醒</strong><small>每月 ${c.dueDay} 號到期・目前帳單 ${fmt(accBal(c))}</small></div><button type="button" class="btn btn-s" onclick="quickPayCard('${c.id}')">一鍵繳卡</button></div>`).join('');
+  const refYM = ym();
+  const [ry, rm] = refYM.split('-').map(Number);
+  const nowObj = new Date();
+  const isCurrentYM = (nowObj.getFullYear() === ry && (nowObj.getMonth()+1) === rm);
+  const dayDiff = (dueDay) => isCurrentYM ? (dueDay - nowObj.getDate()) : 0;
+  const dueCards = state.accounts.filter(a => {
+    if(!a.isCard) return false;
+    const diff = dayDiff(Number(a.dueDay||25));
+    const hasBill = accBal(a) > 0;
+    const paid = isCyclePaid(a.id, refYM);
+    return (hasBill && (diff <= Number(a.remindDays||5) && diff >= -7)) || paid || (!isCurrentYM && hasBill);
+  });
+  dueBox.innerHTML = dueCards.map(c => {
+    const dueStr = cycleDueDateStr(c, refYM);
+    const paid = isCyclePaid(c.id, refYM);
+    const recDone = isCycleReconciled(c.id, refYM);
+    const bal = Math.max(0, Math.round(accBal(c)));
+    const recText = recDone ? '已對帳' : '未對帳';
+    const payText = paid ? '已繳清' : `應繳 ${fmt(bal)}`;
+    return `<div class="rem ${paid?'rem-paid':''}">
+      <div style="min-width:0;">
+        <div class="rem-status-row">
+          <span class="rem-cycle">${esc(cycleLabel(refYM))}</span>
+          <span class="rem-rec">${recDone?'✓ 已對帳':'待對帳'}</span>
+          <strong>💳 ${esc(c.name)}</strong>
+        </div>
+        <small>繳費期限 ${dueStr}（每月 ${c.dueDay} 號）・${recText}・${payText}</small>
+      </div>
+      <div class="rem-actions">
+        <button type="button" class="rec-btn" onclick="openRec('${c.id}','${refYM}')">${recDone?'查看對帳':'對帳'}</button>
+        ${paid ? '' : `<button type="button" class="btn btn-s" onclick="quickPayCard('${c.id}','${refYM}')">繳此期</button>`}
+        <button type="button" class="btn ${paid?'btn-g':'btn-s'}" onclick="toggleCyclePaid('${c.id}','${refYM}')">${paid?'取消已繳':'標記已繳'}</button>
+      </div>
+    </div>`;
+  }).join('');
 
   accCards.innerHTML=state.accounts.map(a=>{
     const b=accBal(a);
@@ -542,9 +702,9 @@ function txHtml(t){
   const fromA=state.accounts.find(a=>a.id===t.from)||{name:'帳戶'};
   const toA=state.accounts.find(a=>a.id===t.to)||{name:'帳戶'};
   let icon='📌',bg='var(--soft)',title=t.note||'交易',sub=`${fromA.name}・${t.date}`,sign='-';
-  if(t.type==='expense'){const c=CATS.expense.find(x=>x.id===t.cat)||{icon:'🍱',color:'#F97316',name:'支出'};icon=c.icon;bg=c.color+'22';title=t.note||c.name;sub=`${c.name}・${fromA.name}・${t.date}`;}
+  if(t.type==='expense'){const c=CATS.expense.find(x=>x.id===t.cat)||{icon:'🍱',color:'#F97316',name:'支出'};icon=c.icon;bg=c.color+'22';const isClr=fromA.isCard&&Array.isArray(state.clearedTxIds)&&state.clearedTxIds.includes(t.id);const instTag=t.installment?` [${t.installment.index||1}/${t.installment.count}期]`:'';title=(t.note||c.name)+instTag+(fromA.isCard?(isClr?' ✓已對帳':' ・待對帳'):'');sub=`${c.name}・${fromA.name}・${t.date}`;}
   if(t.type==='income'){const c=CATS.income.find(x=>x.id===t.cat)||{icon:'💵',color:'#10B981',name:'收入'};icon=c.icon;bg=c.color+'22';title=t.note||c.name;sub=`${c.name}・${fromA.name}・${t.date}`;sign='+';}
-  if(t.type==='transfer'){icon='🔁';bg='var(--trnS)';title=t.note||`轉帳 → ${toA.name}`;sub=`${fromA.name} → ${toA.name}・${t.date}`;sign='';}
+  if(t.type==='transfer'){const cLbl=t.cycle?` [${cycleLabel(t.cycle)}]`:'';icon='🔁';bg='var(--trnS)';title=(t.note||`轉帳 → ${toA.name}`)+cLbl;sub=`${fromA.name} → ${toA.name}・${t.date}`;sign='';}
   return `<div class="tx" onclick="openTx('${t.id}')"><div class="tx-l"><div class="ico" style="background:${bg};">${icon}</div><div style="min-width:0;"><div class="tx-t">${esc(title)}</div><div class="tx-s">${esc(sub)}</div></div></div><div class="amt ${t.type}">${sign}${Number(t.amt).toLocaleString('zh-TW')}</div></div>`;
 }
 
@@ -571,7 +731,7 @@ function renderCfg(){
   themeName.textContent=THEMES.find(t=>t.id===state.theme)?.name||'';
   themeGrid.innerHTML=THEMES.map(t=>`<button type="button" class="tcard ${state.theme===t.id?'active':''}" onclick="state.theme='${t.id}';document.documentElement.setAttribute('data-theme','${t.id}');save();renderCfg();"><div class="dots">${t.dots.map(d=>`<span class="dot" style="background:${d};"></span>`).join('')}</div><div style="font-size:13px;font-weight:800;">${t.name}</div></button>`).join('');
   accNew.innerHTML=accEdId==='__new__'?accForm(null):'';
-  accList.innerHTML=state.accounts.map(a=>`<div class="item"><div class="item-top"><div style="display:flex;align-items:center;gap:9px;">${renderAccIcon(a,32)}<div><div style="font-size:13px;font-weight:800;">${esc(a.name)}</div><div class="note">${a.isCard?'信用卡・帳單 '+fmt(accBal(a)):'帳戶・餘額 '+fmt(accBal(a))}</div></div></div><button type="button" class="btn btn-s" onclick="toggleAccEd('${a.id}')">編輯</button></div>${accEdId===a.id?accForm(a):''}</div>`).join('');
+  accList.innerHTML=state.accounts.map(a=>`<div class="item"><div class="item-top"><div style="display:flex;align-items:center;gap:9px;">${renderAccIcon(a,32)}<div><div style="font-size:13px;font-weight:800;">${esc(a.name)}</div><div class="note">${a.isCard?'信用卡・帳單 '+fmt(accBal(a))+(isCycleReconciled(a.id,ym())?'・本期已對帳':'')+(isCyclePaid(a.id,ym())?'・已繳清':''):'帳戶・餘額 '+fmt(accBal(a))}</div></div></div>${a.isCard?`<button type="button" class="rec-btn" onclick="openRec('${a.id}',ym())">對帳</button>`:``}<button type="button" class="btn btn-s" onclick="toggleAccEd('${a.id}')">編輯</button></div>${accEdId===a.id?accForm(a):''}</div>`).join('');
 }
 
 function accForm(a){
@@ -662,7 +822,7 @@ function pickPm(id){
 function openTx(id=''){
   editId.value=id;showCalc(true);
   if(id){const t=state.txs.find(x=>x.id===id);if(!t)return;txAmt.value=t.amt;txDate.value=t.date;txNote.value=t.note||'';txType=t.type;txCat=t.cat||'food';txFrom=t.from;txTo=t.to||state.accounts.find(a=>a.isCard)?.id||'';delBtn.style.display='block';}
-  else{txAmt.value='';txDate.value=today();txNote.value='';txType='expense';txCat='food';txFrom=state.accounts[0]?.id||'';txTo=state.accounts.find(a=>a.isCard)?.id||'';delBtn.style.display='none';}
+  else{txAmt.value='';txDate.value=today();txNote.value='';txType='expense';txCat='food';txFrom=state.accounts[0]?.id||'';txTo=state.accounts.find(a=>a.isCard)?.id||'';delBtn.style.display='none';if(document.getElementById('instEnabled')){document.getElementById('instEnabled').checked=false;document.getElementById('instMonths').value='3';document.getElementById('instMode').value='spread';}}
   renderTxForm();txModal.classList.add('open');
 }
 function closeTx(){txModal.classList.remove('open');}
@@ -688,20 +848,118 @@ function renderTxForm(){
   if(!toList.some(a=>a.id===txTo))txTo=toList[0]?.id||'';
   const toAcc=state.accounts.find(a=>a.id===txTo);
   document.getElementById('toPickerVal').innerHTML=toAcc?`${renderAccIcon(toAcc,20)}<span>${esc(toAcc.name)} ›</span>`:'<span>選擇帳戶 ›</span>';
+  const instBox = document.getElementById('instBox');
+  if(instBox){
+    const showInst = (txType === 'expense' && fromAcc && fromAcc.isCard && !editId.value);
+    instBox.style.display = showInst ? 'block' : 'none';
+    if(!showInst){
+      document.getElementById('instEnabled').checked = false;
+      document.getElementById('instFields').style.display = 'none';
+    }
+    updateInstPreview();
+  }
 }
+
+function addMonthsDate(dateStr, addM){
+  const [y, m, d] = String(dateStr || today()).split('-').map(Number);
+  const targetFirst = new Date(y, (m - 1) + Number(addM || 0), 1);
+  const ty = targetFirst.getFullYear(), tm = targetFirst.getMonth() + 1;
+  const maxD = new Date(ty, tm, 0).getDate();
+  const td = Math.min(d || 1, maxD);
+  return `${ty}-${pad2(tm)}-${pad2(td)}`;
+}
+function toggleInstUI(){
+  const on = document.getElementById('instEnabled')?.checked;
+  document.getElementById('instFields').style.display = on ? 'block' : 'none';
+  updateInstPreview();
+}
+function updateInstPreview(){
+  const el = document.getElementById('instPreview');
+  if(!el) return;
+  const on = document.getElementById('instEnabled')?.checked;
+  if(!on){ el.textContent = ''; return; }
+  const total = evalExpr(txAmt.value);
+  const n = Math.max(2, Number(document.getElementById('instMonths').value || 3));
+  const mode = document.getElementById('instMode').value || 'spread';
+  if(mode === 'single'){
+    el.textContent = `總額 ${fmt(total)}・共 ${n} 期（不拆多筆，僅於備註/明細標示）`;
+    return;
+  }
+  const base = Math.floor(total / n);
+  const rem = total - base * n;
+  const firstAmt = base + rem;
+  const startD = txDate.value || today();
+  const endD = addMonthsDate(startD, n - 1).slice(0, 7);
+  el.textContent = total > 0
+    ? `首期 ${fmt(firstAmt)}、其餘 ${fmt(base)} × ${n-1}（${startD.slice(0,7)} ～ ${endD}）`
+    : `輸入總金額後自動計算 ${n} 期攤還`;
+}
+
 function saveTx(e){
   e.preventDefault();const amt=evalExpr(txAmt.value);if(!amt||amt<=0){toast('請輸入金額');return;}
-  const rec={id:editId.value||('t_'+Date.now()),type:txType,cat:txType==='transfer'?'':txCat,from:txFrom,to:txType==='transfer'?txTo:'',amt,date:txDate.value,note:txNote.value.trim()};
+  const toAccObj = state.accounts.find(a=>a.id===txTo);
+  const isCardPay = txType==='transfer' && toAccObj && toAccObj.isCard;
+  const recCycle = isCardPay ? (txCycle || (txDate.value||'').slice(0,7) || ym()) : '';
+  const rec={id:editId.value||('t_'+Date.now()),type:txType,cat:txType==='transfer'?'':txCat,from:txFrom,to:txType==='transfer'?txTo:'',cycle:recCycle,amt,date:txDate.value,note:txNote.value.trim()};
+  if(isCardPay && recCycle){
+    state.paidCycles = Array.isArray(state.paidCycles) ? state.paidCycles : [];
+    const tag = `${txTo}@${recCycle}`;
+    if(!state.paidCycles.includes(tag)) state.paidCycles.push(tag);
+  }
+  const fromAccObj = state.accounts.find(a=>a.id===txFrom);
+  const instOn = !editId.value && txType==='expense' && fromAccObj && fromAccObj.isCard && document.getElementById('instEnabled')?.checked;
+  if(instOn){
+    const n = Math.max(2, Number(document.getElementById('instMonths').value || 3));
+    const mode = document.getElementById('instMode').value || 'spread';
+    const baseNote = txNote.value.trim() || (CATS.expense.find(x=>x.id===txCat)?.name || '分期消費');
+    if(mode === 'single'){
+      const singleRec = {...rec, installment:{total:amt,count:n,index:1,mode:'single'}, note:`${baseNote}（${n}期總額 ${fmt(amt)}）`};
+      state.txs.unshift(singleRec);
+      save();closeTx();render();toast(`已儲存 ${n} 期分期紀錄`);
+      return;
+    }
+    const base = Math.floor(amt / n);
+    const rem = amt - base * n;
+    const grpId = 'inst_' + Date.now();
+    const rows = [];
+    for(let i = 0; i < n; i++){
+      const partAmt = i === 0 ? (base + rem) : base;
+      rows.push({
+        id: `${grpId}_${i+1}`,
+        type: 'expense',
+        cat: txCat,
+        from: txFrom,
+        to: '',
+        amt: partAmt,
+        date: addMonthsDate(txDate.value, i),
+        note: `${baseNote}（${i+1}/${n}期）`,
+        installment: {groupId: grpId, total: amt, count: n, index: i+1, mode: 'spread'}
+      });
+    }
+    state.txs.unshift(...rows);
+    save();closeTx();render();toast(`已建立 ${n} 期分期攤還`);
+    return;
+  }
   if(editId.value){const i=state.txs.findIndex(x=>x.id===editId.value);if(i!==-1)state.txs[i]=rec;}else state.txs.unshift(rec);
   save();closeTx();render();toast('已儲存');
 }
 function delTx(){state.txs=state.txs.filter(x=>x.id!==editId.value);save();closeTx();render();toast('已刪除');}
-function quickPayCard(cardId){
+let txCycle = '';
+function toggleCyclePaid(cardId, cycleStr){
+  state.paidCycles = Array.isArray(state.paidCycles) ? state.paidCycles : [];
+  const tag = `${cardId}@${cycleStr}`;
+  const idx = state.paidCycles.indexOf(tag);
+  if(idx >= 0){ state.paidCycles.splice(idx, 1); toast(`已取消 ${cycleLabel(cycleStr)} 已繳標記`); }
+  else { state.paidCycles.push(tag); toast(`已標記 ${cycleLabel(cycleStr)} 繳清`); }
+  save(); render();
+}
+function quickPayCard(cardId, cycleStr=''){
   const card=state.accounts.find(a=>a.id===cardId);
   const bank=state.accounts.find(a=>!a.isCard&&a.id!=='a_cash')||state.accounts.find(a=>!a.isCard);
   if(!card||!bank)return;
+  const targetCycle = cycleStr || ym();
   const amt=Math.max(0,Math.round(accBal(card)));
-  openTx();setTxType('transfer');txFrom=bank.id;txTo=card.id;txAmt.value=amt||'';txNote.value=`繳卡費・${card.name}`;renderTxForm();
+  openTx();setTxType('transfer');txCycle=targetCycle;txFrom=bank.id;txTo=card.id;txAmt.value=amt||'';txDate.value=cycleDueDateStr(card,targetCycle);txNote.value=`${cycleLabel(targetCycle)}繳費・${card.name}`;renderTxForm();
 }
 
 function importV13(){
@@ -724,6 +982,115 @@ async function pushSync(){
   if(!state.syncUrl){toast('請先填寫 Apps Script 網址');return;}
   try{await fetch(state.syncUrl,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/json'},body:JSON.stringify({exportedAt:new Date().toISOString(),month:ym(),state})});toast('已送出同步請求');}
   catch(_){toast('同步失敗，請檢查網址');}
+}
+
+
+let recCardId = '', recFilter = 'all';
+function openRec(cardId, cycleStr=''){
+  const card = state.accounts.find(a=>a.id===cardId);
+  if(!card || !card.isCard){ toast('請選擇信用卡帳戶'); return; }
+  recCardId = cardId;
+  recFilter = 'all';
+  document.getElementById('recTitle').textContent = `💳 ${card.name}・帳單對帳`;
+  const cyc = cycleStr || ym();
+  document.getElementById('recCycle').value = cyc;
+  const stmtKey = `${cardId}@${cyc}`;
+  document.getElementById('recStmtAmt').value = (state.stmtAmounts && state.stmtAmounts[stmtKey] != null) ? state.stmtAmounts[stmtKey] : '';
+  document.getElementById('recModal').classList.add('open');
+  renderRec();
+}
+function closeRec(){ document.getElementById('recModal').classList.remove('open'); }
+function setRecFilter(f){ recFilter = f; renderRec(); }
+function saveStmtAmt(){
+  const cyc = document.getElementById('recCycle').value || ym();
+  const val = document.getElementById('recStmtAmt').value;
+  state.stmtAmounts = state.stmtAmounts || {};
+  if(val === '') delete state.stmtAmounts[`${recCardId}@${cyc}`];
+  else state.stmtAmounts[`${recCardId}@${cyc}`] = Number(val || 0);
+  save(); renderRecSummary(cyc);
+}
+function recTxList(cardId, cyc){
+  return state.txs
+    .filter(t => t.type==='expense' && t.from===cardId && (!cyc || (t.date||'').startsWith(cyc)))
+    .sort((a,b)=>b.date.localeCompare(a.date));
+}
+function toggleRecTx(txId){
+  state.clearedTxIds = state.clearedTxIds || [];
+  const idx = state.clearedTxIds.indexOf(txId);
+  if(idx >= 0) state.clearedTxIds.splice(idx, 1);
+  else state.clearedTxIds.push(txId);
+  save(); renderRec(); render();
+}
+function toggleAllRec(on){
+  const cyc = document.getElementById('recCycle').value || ym();
+  const list = recTxList(recCardId, cyc);
+  state.clearedTxIds = Array.from(new Set(state.clearedTxIds || []));
+  if(on){
+    list.forEach(t => { if(!state.clearedTxIds.includes(t.id)) state.clearedTxIds.push(t.id); });
+  }else{
+    const ids = new Set(list.map(t=>t.id));
+    state.clearedTxIds = state.clearedTxIds.filter(id => !ids.has(id));
+  }
+  save(); renderRec(); render();
+}
+function renderRecSummary(cyc){
+  const list = recTxList(recCardId, cyc);
+  const clearedSet = new Set(state.clearedTxIds || []);
+  const clearedList = list.filter(t => clearedSet.has(t.id));
+  const clearedAmt = clearedList.reduce((s,t)=>s+Number(t.amt||0), 0);
+  const stmtRaw = document.getElementById('recStmtAmt').value;
+  const hasStmt = stmtRaw !== '';
+  const stmtAmt = Number(stmtRaw || 0);
+  const diff = hasStmt ? (clearedAmt - stmtAmt) : 0;
+  document.getElementById('recClearedAmt').textContent = fmt(clearedAmt);
+  const diffEl = document.getElementById('recDiffAmt');
+  if(!hasStmt){ diffEl.textContent = '未填帳單'; diffEl.className = ''; }
+  else if(diff === 0){ diffEl.textContent = 'NT$ 0 ✓'; diffEl.className = 'rec-diff-ok'; }
+  else { diffEl.textContent = (diff>0?'+':'-')+'NT$ '+Math.abs(Math.round(diff)).toLocaleString('zh-TW'); diffEl.className = 'rec-diff-bad'; }
+  document.getElementById('recProg').textContent = `${clearedList.length} / ${list.length}`;
+}
+function renderRec(){
+  const cyc = document.getElementById('recCycle').value || ym();
+  const stmtKey = `${recCardId}@${cyc}`;
+  if(document.activeElement !== document.getElementById('recStmtAmt')){
+    document.getElementById('recStmtAmt').value = (state.stmtAmounts && state.stmtAmounts[stmtKey] != null) ? state.stmtAmounts[stmtKey] : '';
+  }
+  const clearedSet = new Set(state.clearedTxIds || []);
+  const allList = recTxList(recCardId, cyc);
+  const shown = allList.filter(t => {
+    const isOn = clearedSet.has(t.id);
+    if(recFilter === 'matched') return isOn;
+    if(recFilter === 'unmatched') return !isOn;
+    return true;
+  });
+  document.getElementById('recList').innerHTML = shown.length ? shown.map(t => {
+    const on = clearedSet.has(t.id);
+    const cat = CATS.expense.find(x=>x.id===t.cat)||{name:'支出',icon:'🍱'};
+    return `<div class="rec-row ${on?'cleared':''}" onclick="toggleRecTx('${t.id}')">
+      <div style="display:flex;align-items:center;gap:9px;min-width:0;">
+        <span class="rec-chk ${on?'on':''}">${on?'✓':''}</span>
+        <div style="min-width:0;">
+          <div style="font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${cat.icon} ${esc(t.note||cat.name)}<span class="rec-tag ${on?'ok':'wait'}">${on?'已對帳':'待對帳'}</span></div>
+          <div class="note">${t.date}・${cat.name}</div>
+        </div>
+      </div>
+      <strong style="font-size:14px;font-weight:900;color:var(--exp);white-space:nowrap;">${fmt(t.amt)}</strong>
+    </div>`;
+  }).join('') : '<div class="note" style="text-align:center;padding:16px 0;">此期別沒有符合的刷卡紀錄</div>';
+  renderRecSummary(cyc);
+}
+function finishRecCycle(goPay=false){
+  const cyc = document.getElementById('recCycle').value || ym();
+  state.reconciledCycles = state.reconciledCycles || [];
+  const tag = `${recCardId}@${cyc}`;
+  if(!state.reconciledCycles.includes(tag)) state.reconciledCycles.push(tag);
+  save(); closeRec(); render();
+  if(goPay){
+    toast(`已儲存 ${cycleLabel(cyc)} 對帳，開啟繳費畫面`);
+    quickPayCard(recCardId, cyc);
+  }else{
+    toast(`已完成 ${cycleLabel(cyc)} 對帳（未標記已繳）`);
+  }
 }
 
 load();
