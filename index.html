@@ -290,7 +290,16 @@
         <div id="accNew"></div>
         <div id="accList"></div>
       </div>
-      <div class="card">
+            <div class="card">
+        <div class="chd"><h2>🏷️ 自訂收支分類</h2><button type="button" class="btn btn-s" onclick="toggleCatEd()">＋ 新增分類</button></div>
+        <div class="seg" style="margin-bottom:9px;">
+          <button type="button" id="catCfg-expense" class="active" onclick="setCatCfgType('expense')">支出分類</button>
+          <button type="button" id="catCfg-income" onclick="setCatCfgType('income')">收入分類</button>
+        </div>
+        <div id="catNewBox"></div>
+        <div id="catListBox"></div>
+      </div>
+<div class="card">
         <div class="chd"><h2>☁️ 雲端同步（選填・Apps Script）</h2></div>
         <input id="syncUrl" class="field" placeholder="https://script.google.com/macros/s/.../exec" style="margin-bottom:8px;" onchange="saveSyncUrl()">
         <button type="button" class="btn btn-s btn-full" onclick="pushSync()"><span>⬆️ 推送當月/快照至 Apps Script</span><span>›</span></button>
@@ -538,7 +547,7 @@ const DEF_ACC = [
 
 function cloneDefaultAcc(){ return JSON.parse(JSON.stringify(DEF_ACC)); }
 
-let state = {theme:'light',syncUrl:'',accounts:cloneDefaultAcc(),txs:[],paidCycles:[],reconciledCycles:[],clearedTxIds:[],stmtAmounts:{}};
+let state = {theme:'light',syncUrl:'',accounts:cloneDefaultAcc(),txs:[],customCats:{expense:[],income:[]},paidCycles:[],reconciledCycles:[],clearedTxIds:[],stmtAmounts:{}};
 
 const cycleKey = (card, refDate=new Date()) => {
   const y = refDate.getFullYear(), m = refDate.getMonth(), d = refDate.getDate();
@@ -574,7 +583,7 @@ const toast = m => {const el=document.getElementById('toast');el.textContent=m;e
 function load(){
   try{
     const raw=JSON.parse(localStorage.getItem(KEY)||'null');
-    if(raw){state={...state,...raw,accounts:raw.accounts?.length?raw.accounts:cloneDefaultAcc(),txs:raw.txs||[],paidCycles:Array.isArray(raw.paidCycles)?raw.paidCycles:[],reconciledCycles:Array.isArray(raw.reconciledCycles)?raw.reconciledCycles:[],clearedTxIds:Array.isArray(raw.clearedTxIds)?raw.clearedTxIds:[],stmtAmounts:(raw.stmtAmounts&&typeof raw.stmtAmounts==='object')?raw.stmtAmounts:{}};}
+    if(raw){state={...state,...raw,accounts:raw.accounts?.length?raw.accounts:cloneDefaultAcc(),txs:raw.txs||[],customCats:{expense:Array.isArray(raw.customCats?.expense)?raw.customCats.expense:[],income:Array.isArray(raw.customCats?.income)?raw.customCats.income:[]},paidCycles:Array.isArray(raw.paidCycles)?raw.paidCycles:[],reconciledCycles:Array.isArray(raw.reconciledCycles)?raw.reconciledCycles:[],clearedTxIds:Array.isArray(raw.clearedTxIds)?raw.clearedTxIds:[],stmtAmounts:(raw.stmtAmounts&&typeof raw.stmtAmounts==='object')?raw.stmtAmounts:{}};}
     else{
       state.txs=[
         {id:'t1',type:'income',cat:'sal',from:'a_bank',to:'',amt:48000,date:`${ym()}-05`,note:'薪資入帳'},
@@ -688,7 +697,7 @@ function render(){
   const cmap={};mTx.filter(t=>t.type==='expense').forEach(t=>cmap[t.cat]=(cmap[t.cat]||0)+t.amt);
   const top=Object.entries(cmap).sort((a,b)=>b[1]-a[1]).slice(0,4);
   topCats.innerHTML=top.length?top.map(([id,amt])=>{
-    const c=CATS.expense.find(x=>x.id===id)||{name:'其他',icon:'📌',color:'#64748B'};
+    const c=getCats('expense').find(x=>x.id===id)||{name:'其他',icon:'📌',color:'#64748B'};
     const pct=exp?Math.round(amt/exp*100):0;
     return `<div style="margin-bottom:9px;"><div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;"><span>${c.icon} ${c.name} (${pct}%)</span><span>${fmt(amt)}</span></div><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${c.color};"></div></div></div>`;
   }).join(''):'<div class="note" style="padding:12px 0;">本月尚無支出</div>';
@@ -702,8 +711,8 @@ function txHtml(t){
   const fromA=state.accounts.find(a=>a.id===t.from)||{name:'帳戶'};
   const toA=state.accounts.find(a=>a.id===t.to)||{name:'帳戶'};
   let icon='📌',bg='var(--soft)',title=t.note||'交易',sub=`${fromA.name}・${t.date}`,sign='-';
-  if(t.type==='expense'){const c=CATS.expense.find(x=>x.id===t.cat)||{icon:'🍱',color:'#F97316',name:'支出'};icon=c.icon;bg=c.color+'22';const isClr=fromA.isCard&&Array.isArray(state.clearedTxIds)&&state.clearedTxIds.includes(t.id);const instTag=t.installment?` [${t.installment.index||1}/${t.installment.count}期]`:'';title=(t.note||c.name)+instTag+(fromA.isCard?(isClr?' ✓已對帳':' ・待對帳'):'');sub=`${c.name}・${fromA.name}・${t.date}`;}
-  if(t.type==='income'){const c=CATS.income.find(x=>x.id===t.cat)||{icon:'💵',color:'#10B981',name:'收入'};icon=c.icon;bg=c.color+'22';title=t.note||c.name;sub=`${c.name}・${fromA.name}・${t.date}`;sign='+';}
+  if(t.type==='expense'){const c=getCats('expense').find(x=>x.id===t.cat)||{icon:'🍱',color:'#F97316',name:'支出'};icon=c.icon;bg=c.color+'22';const isClr=fromA.isCard&&Array.isArray(state.clearedTxIds)&&state.clearedTxIds.includes(t.id);const instTag=t.installment?` [${t.installment.index||1}/${t.installment.count}期]`:'';title=(t.note||c.name)+instTag+(fromA.isCard?(isClr?' ✓已對帳':' ・待對帳'):'');sub=`${c.name}・${fromA.name}・${t.date}`;}
+  if(t.type==='income'){const c=getCats('income').find(x=>x.id===t.cat)||{icon:'💵',color:'#10B981',name:'收入'};icon=c.icon;bg=c.color+'22';title=t.note||c.name;sub=`${c.name}・${fromA.name}・${t.date}`;sign='+';}
   if(t.type==='transfer'){const cLbl=t.cycle?` [${cycleLabel(t.cycle)}]`:'';icon='🔁';bg='var(--trnS)';title=(t.note||`轉帳 → ${toA.name}`)+cLbl;sub=`${fromA.name} → ${toA.name}・${t.date}`;sign='';}
   return `<div class="tx" onclick="openTx('${t.id}')"><div class="tx-l"><div class="ico" style="background:${bg};">${icon}</div><div style="min-width:0;"><div class="tx-t">${esc(title)}</div><div class="tx-s">${esc(sub)}</div></div></div><div class="amt ${t.type}">${sign}${Number(t.amt).toLocaleString('zh-TW')}</div></div>`;
 }
@@ -721,10 +730,80 @@ function renderStats(){
   stTotal.textContent=fmt(tot);
   const map={};mTx.forEach(t=>map[t.cat]=(map[t.cat]||0)+t.amt);
   stBars.innerHTML=Object.entries(map).sort((a,b)=>b[1]-a[1]).map(([id,amt])=>{
-    const c=CATS.expense.find(x=>x.id===id)||{name:'其他',icon:'📌',color:'#64748B'};
+    const c=getCats('expense').find(x=>x.id===id)||{name:'其他',icon:'📌',color:'#64748B'};
     const pct=tot?(amt/tot*100).toFixed(1):0;
     return `<div style="margin-bottom:10px;"><div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700;"><span>${c.icon} ${c.name}</span><span>${fmt(amt)} (${pct}%)</span></div><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${c.color};"></div></div></div>`;
   }).join('')||'<div class="note">本月尚無支出</div>';
+}
+
+
+function getCats(type){
+  const base = CATS[type] || [];
+  const custom = (state.customCats && Array.isArray(state.customCats[type])) ? state.customCats[type] : [];
+  return [...base, ...custom];
+}
+let catCfgType = 'expense', catEdOpen = false;
+function setCatCfgType(t){
+  catCfgType = t;
+  ['expense','income'].forEach(k=>{
+    const el = document.getElementById('catCfg-'+k);
+    if(el) el.classList.toggle('active', k===t);
+  });
+  renderCatCfg();
+}
+function toggleCatEd(){ catEdOpen = !catEdOpen; renderCatCfg(); }
+function addCustomCat(e){
+  e.preventDefault();
+  const f = e.target;
+  const name = (f.catName.value || '').trim();
+  const icon = (f.catIcon.value || '🏷️').trim() || '🏷️';
+  const color = f.catColor.value || '#6366F1';
+  if(!name){ toast('請輸入分類名稱'); return; }
+  state.customCats = state.customCats || {expense:[],income:[]};
+  state.customCats[catCfgType] = state.customCats[catCfgType] || [];
+  state.customCats[catCfgType].push({
+    id: 'c_' + catCfgType + '_' + Date.now(),
+    name, icon, color, isCustom: true
+  });
+  catEdOpen = false;
+  save(); render(); toast(`已新增${catCfgType==='expense'?'支出':'收入'}分類「${name}」`);
+}
+function delCustomCat(type, id){
+  if(!state.customCats || !Array.isArray(state.customCats[type])) return;
+  state.customCats[type] = state.customCats[type].filter(c => c.id !== id);
+  if(txCat === id) txCat = (CATS[type]?.[0]?.id) || 'other';
+  save(); render(); toast('已刪除自訂分類');
+}
+function renderCatCfg(){
+  const box = document.getElementById('catListBox');
+  const newBox = document.getElementById('catNewBox');
+  if(!box || !newBox) return;
+  newBox.innerHTML = catEdOpen ? `
+    <form class="inline-ed" style="margin-bottom:9px;" onsubmit="addCustomCat(event)">
+      <div class="grid2">
+        <div><span class="label">分類名稱</span><input name="catName" class="field" maxlength="12" placeholder="例：寵物、咖啡" required></div>
+        <div><span class="label">圖示 (Emoji)</span><input name="catIcon" class="field" maxlength="4" value="🏷️" style="text-align:center;"></div>
+        <div class="full"><span class="label">代表色</span><input name="catColor" type="color" class="field" value="#6366F1" style="padding:4px;height:40px;"></div>
+        <div class="full" style="display:flex;gap:8px;">
+          <button type="button" class="btn btn-g" style="flex:1;" onclick="toggleCatEd()">取消</button>
+          <button type="submit" class="btn btn-p" style="flex:2;">儲存分類</button>
+        </div>
+      </div>
+    </form>` : '';
+  const all = getCats(catCfgType);
+  box.innerHTML = all.map(c => `
+    <div class="item">
+      <div class="item-top">
+        <div style="display:flex;align-items:center;gap:9px;">
+          <span class="ico" style="width:32px;height:32px;font-size:16px;background:${c.color}22;">${esc(c.icon)}</span>
+          <div>
+            <div style="font-size:13px;font-weight:800;">${esc(c.name)}</div>
+            <div class="note">${c.isCustom ? '自訂分類' : '內建分類'}</div>
+          </div>
+        </div>
+        ${c.isCustom ? `<button type="button" class="btn btn-d" onclick="delCustomCat('${catCfgType}','${c.id}')">刪除</button>` : '<span class="note">預設</span>'}
+      </div>
+    </div>`).join('');
 }
 
 function renderCfg(){
@@ -826,7 +905,7 @@ function openTx(id=''){
   renderTxForm();txModal.classList.add('open');
 }
 function closeTx(){txModal.classList.remove('open');}
-function setTxType(t){txType=t;if(t!=='transfer'&&!CATS[t].some(c=>c.id===txCat))txCat=CATS[t][0].id;renderTxForm();}
+function setTxType(t){txType=t;if(t!=='transfer'&&!getCats(t).some(c=>c.id===txCat))txCat=getCats(t)[0].id;renderTxForm();}
 function renderTxForm(){
   ['expense','income','transfer'].forEach(k=>document.getElementById('t-'+k).classList.toggle('active',k===txType));
   const signEl=document.getElementById('mozeSign');
@@ -838,7 +917,7 @@ function renderTxForm(){
   saveBtn.className='btn '+(txType==='income'?'btn-i':txType==='transfer'?'btn-t':'btn-p');
   saveBtn.textContent=editId.value?'儲存變更':(txType==='income'?'儲存收入':txType==='transfer'?'確認轉帳/繳卡':'儲存支出');
   if(txType!=='transfer'){
-    catGrid.innerHTML=CATS[txType].map(c=>`<button type="button" class="moze-cat-pill ${txCat===c.id?'active':''}" onclick="txCat='${c.id}';renderTxForm();"><span>${c.icon}</span><span>${c.name}</span></button>`).join('');
+    catGrid.innerHTML=getCats(txType).map(c=>`<button type="button" class="moze-cat-pill ${txCat===c.id?'active':''}" onclick="txCat='${c.id}';renderTxForm();"><span>${c.icon}</span><span>${c.name}</span></button>`).join('');
   }
   const fromList=state.accounts.filter(a=>txType!=='transfer'||!a.isCard);
   if(!fromList.some(a=>a.id===txFrom))txFrom=fromList[0]?.id||'';
@@ -911,7 +990,7 @@ function saveTx(e){
   if(instOn){
     const n = Math.max(2, Number(document.getElementById('instMonths').value || 3));
     const mode = document.getElementById('instMode').value || 'spread';
-    const baseNote = txNote.value.trim() || (CATS.expense.find(x=>x.id===txCat)?.name || '分期消費');
+    const baseNote = txNote.value.trim() || (getCats('expense').find(x=>x.id===txCat)?.name || '分期消費');
     if(mode === 'single'){
       const singleRec = {...rec, installment:{total:amt,count:n,index:1,mode:'single'}, note:`${baseNote}（${n}期總額 ${fmt(amt)}）`};
       state.txs.unshift(singleRec);
@@ -1065,7 +1144,7 @@ function renderRec(){
   });
   document.getElementById('recList').innerHTML = shown.length ? shown.map(t => {
     const on = clearedSet.has(t.id);
-    const cat = CATS.expense.find(x=>x.id===t.cat)||{name:'支出',icon:'🍱'};
+    const cat = getCats('expense').find(x=>x.id===t.cat)||{name:'支出',icon:'🍱'};
     return `<div class="rec-row ${on?'cleared':''}" onclick="toggleRecTx('${t.id}')">
       <div style="display:flex;align-items:center;gap:9px;min-width:0;">
         <span class="rec-chk ${on?'on':''}">${on?'✓':''}</span>
