@@ -1,13 +1,15 @@
 <!DOCTYPE html>
 <html lang="zh-Hant" data-theme="light">
 <head>
-  <link rel="icon" type="image/png" href="icon.png">
-<link rel="apple-touch-icon" href="icon.png">
-<meta name="apple-mobile-web-app-title" content="我的記帳本">
-<meta name="apple-mobile-web-app-capable" content="yes">
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>極簡記帳本 v13 - 多主題切換、行內展開與資產連動</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>我的記帳本</title>
+  <!-- App 圖示與手機桌面 PWA 設定 -->
+  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="apple-touch-icon" href="icon.png">
+  <meta name="apple-mobile-web-app-title" content="我的記帳本">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
   <!-- 即時讀取本機主題偏好，避免畫面閃爍 -->
   <script>
     (function(){
@@ -163,9 +165,13 @@
     button { cursor: pointer; border: none; background: transparent; }
     input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
     input[type="number"] { -moz-appearance: textfield; }
+    input[type="date"] {
+      width: 100%; max-width: 100%; min-width: 0; display: block;
+      -webkit-appearance: none; appearance: none; min-height: 42px;
+    }
 
-    .shell { width: 100%; max-width: 440px; min-height: 100vh; background: var(--app-bg); display: flex; flex-direction: column; padding-bottom: 92px; box-shadow: 0 0 38px rgba(15,23,42,.09); position: relative; transition: background .25s ease; }
-    .header { background: var(--hero-bg); color: var(--hero-text); padding: 18px 18px 20px; border-bottom-left-radius: 28px; border-bottom-right-radius: 28px; box-shadow: var(--shadow-md); position: sticky; top: 0; z-index: 20; transition: background .25s ease; }
+    .shell { width: 100%; max-width: 440px; min-height: 100vh; background: var(--app-bg); display: flex; flex-direction: column; padding-bottom: calc(92px + env(safe-area-inset-bottom)); box-shadow: 0 0 38px rgba(15,23,42,.09); position: relative; transition: background .25s ease; }
+    .header { background: var(--hero-bg); color: var(--hero-text); padding: calc(18px + env(safe-area-inset-top)) 18px 20px; border-bottom-left-radius: 28px; border-bottom-right-radius: 28px; box-shadow: var(--shadow-md); position: sticky; top: 0; z-index: 20; transition: background .25s ease; }
     .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
     .brand { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 800; }
     .brand-badge { width: 32px; height: 32px; border-radius: 10px; background: rgba(255,255,255,.18); display: flex; align-items: center; justify-content: center; }
@@ -217,10 +223,11 @@
     .btn-full { width: 100%; justify-content: space-between; padding: 12px 14px; font-size: 13px; margin-bottom: 9px; }
     .btn-full:last-child { margin-bottom: 0; }
 
-    .field { width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); font-size: 13px; color: var(--text); outline: none; }
+    .field { width: 100%; max-width: 100%; min-width: 0; padding: 9px 11px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); font-size: 16px; color: var(--text); outline: none; }
     .field:focus { border-color: var(--primary); }
     .field:disabled { background: var(--surface-3); color: var(--muted); }
-    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px; }
+    .form-grid > div { min-width: 0; }
     .full { grid-column: 1 / -1; }
     .label { display: block; font-size: 11px; font-weight: 700; color: var(--sub); margin-bottom: 4px; }
 
@@ -282,7 +289,7 @@
     .tx-amt.income { color: var(--income); }
 
     .search-box { position: relative; margin-bottom: 8px; }
-    .search-box input { width: 100%; padding: 10px 12px 10px 36px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 13px; outline: none; }
+    .search-box input { width: 100%; padding: 10px 12px 10px 36px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 14px; outline: none; }
     .search-box span { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); }
     .filter-row { display: flex; gap: 6px; margin-bottom: 8px; }
     .group-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); overflow: hidden; margin-bottom: 11px; box-shadow: var(--shadow-sm); }
@@ -328,7 +335,7 @@
     .notice { background: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--primary); border-radius: 10px; padding: 7px 9px; font-size: 11px; margin-top: 6px; }
     .sec-label { font-size: 11px; font-weight: 700; color: var(--muted); margin: 8px 0 5px; }
 
-    .nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 440px; height: 70px; background: var(--nav-bg); border-top: 1px solid var(--border); display: grid; grid-template-columns: 1fr 1fr 64px 1fr 1fr; align-items: center; z-index: 30; transition: background .25s ease; }
+    .nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 440px; height: calc(70px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); background: var(--nav-bg); border-top: 1px solid var(--border); display: grid; grid-template-columns: 1fr 1fr 64px 1fr 1fr; align-items: center; z-index: 30; transition: background .25s ease; }
     .nav button { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; font-weight: 700; color: var(--muted); padding: 6px 0; }
     .nav button.active { color: var(--primary); }
     .fab { width: 54px; height: 54px; border-radius: 50%; background: var(--hero-bg); color: var(--hero-text); font-size: 28px; display: flex; align-items: center; justify-content: center; transform: translateY(-15px); border: 4px solid var(--surface); box-shadow: var(--shadow-md); }
@@ -336,17 +343,24 @@
     .modal { position: fixed; inset: 0; background: var(--modal-bg); display: none; align-items: flex-end; justify-content: center; z-index: 50; }
     .modal.open { display: flex; }
     .modal.center { align-items: center; padding: 16px; }
-    .sheet { width: 100%; max-width: 440px; max-height: 92vh; overflow-y: auto; background: var(--surface); color: var(--text); border-top-left-radius: 26px; border-top-right-radius: 26px; padding: 18px 18px 26px; box-shadow: var(--shadow-lg); animation: slideUp .18s ease; }
+    .sheet { width: 100%; max-width: 440px; max-height: 92vh; overflow-y: auto; background: var(--surface); color: var(--text); border-top-left-radius: 26px; border-top-right-radius: 26px; padding: 18px 18px calc(26px + env(safe-area-inset-bottom)); box-shadow: var(--shadow-lg); animation: slideUp .18s ease; }
     @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
     .box { width: 100%; max-width: 350px; background: var(--surface); color: var(--text); border-radius: 22px; padding: 20px; box-shadow: var(--shadow-lg); }
     .modal-hd { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
     .modal-hd h3 { font-size: 16px; font-weight: 800; }
     .close-x { width: 30px; height: 30px; border-radius: 50%; background: var(--surface-3); color: var(--sub); font-weight: 700; }
 
-    .amt-wrap { display: flex; align-items: center; background: var(--surface-2); border: 2px solid var(--border); border-radius: 16px; padding: 8px 13px; margin: 10px 0 12px; }
+    .amt-wrap { display: flex; align-items: center; gap: 6px; background: var(--surface-2); border: 2px solid var(--border); border-radius: 16px; padding: 8px 12px; margin: 10px 0 8px; }
     .amt-wrap:focus-within { border-color: var(--primary); }
-    .amt-wrap span { font-size: 17px; font-weight: 800; color: var(--muted); margin-right: 8px; }
-    .amt-wrap input { width: 100%; border: none; background: transparent; font-size: 28px; font-weight: 800; outline: none; color: var(--text); }
+    .amt-wrap span { font-size: 17px; font-weight: 800; color: var(--muted); }
+    .amt-wrap input { width: 100%; min-width: 0; border: none; background: transparent; font-size: 24px; font-weight: 800; outline: none; color: var(--text); }
+    /* 計算機小鍵盤 */
+    .calc-pad { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 6px; margin-bottom: 12px; }
+    .calc-key { padding: 10px 0; border-radius: 11px; background: var(--surface-2); border: 1px solid var(--border); font-size: 16px; font-weight: 800; color: var(--text); }
+    .calc-key:active { transform: scale(.96); }
+    .calc-key.op { background: var(--accent-soft); color: var(--primary); border-color: var(--accent-border); }
+    .calc-key.eq { background: var(--primary); color: #fff; border-color: var(--primary); }
+
     .cat-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 7px; margin-bottom: 12px; }
     .cat-btn { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 4px; border-radius: 13px; background: var(--surface-2); border: 2px solid transparent; font-size: 11px; font-weight: 700; color: var(--sub); }
     .cat-btn.active { border-color: var(--primary); background: var(--accent-soft); color: var(--primary); }
@@ -361,7 +375,7 @@
     .formula-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 9px 11px; font-size: 11px; color: var(--sub); margin-bottom: 12px; }
     .empty { text-align: center; padding: 26px 12px; color: var(--muted); font-size: 13px; }
 
-    .toast { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); background: rgba(15,23,42,.93); color: #fff; padding: 8px 18px; border-radius: var(--r-full); font-size: 12px; font-weight: 700; display: none; z-index: 90; white-space: nowrap; box-shadow: var(--shadow-md); }
+    .toast { position: fixed; top: calc(16px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); background: rgba(15,23,42,.93); color: #fff; padding: 8px 18px; border-radius: var(--r-full); font-size: 12px; font-weight: 700; display: none; z-index: 90; white-space: nowrap; box-shadow: var(--shadow-md); }
     .toast.show { display: block; }
   </style>
 </head>
@@ -509,7 +523,7 @@
   </nav>
 </div>
 
-<!-- 記帳／編輯 Modal -->
+<!-- 記帳／編輯 Modal（含計算機鍵盤與 iPhone 日期防重疊排版） -->
 <div id="txModal" class="modal" onclick="if(event.target===this) closeTxModal()">
   <div class="sheet">
     <div class="modal-hd"><h3 id="txModalTitle">記一筆</h3><button type="button" class="close-x" onclick="closeTxModal()">✕</button></div>
@@ -517,15 +531,47 @@
       <input type="hidden" id="editTxId">
       <div id="txLinkBanner" class="info-banner" style="display:none;"><span id="txLinkText"></span><button type="button" class="link-btn" onclick="jumpLinkedCard()">查看卡片</button></div>
       <div class="seg"><button type="button" id="mt-expense" class="active" onclick="setModalType('expense')">支出</button><button type="button" id="mt-income" onclick="setModalType('income')">收入</button></div>
-      <div class="amt-wrap"><span>NT$</span><input id="mTxAmount" type="number" inputmode="numeric" min="1" step="1" placeholder="0" onkeydown="if(event.key==='Enter'){event.preventDefault();this.form.requestSubmit();}" required></div>
+      <div class="amt-wrap">
+        <span>NT$</span>
+        <input id="mTxAmount" type="text" inputmode="none" placeholder="0（支援 + - × ÷）" onkeydown="if(event.key==='Enter'){event.preventDefault();this.form.requestSubmit();}" required>
+        <button type="button" class="btn btn-soft" style="padding:6px 9px;" onclick="toggleCalcPad()">🧮</button>
+      </div>
+      <div id="calcPad" class="calc-pad">
+        <button type="button" class="calc-key" onclick="calcPress('7')">7</button>
+        <button type="button" class="calc-key" onclick="calcPress('8')">8</button>
+        <button type="button" class="calc-key" onclick="calcPress('9')">9</button>
+        <button type="button" class="calc-key op" onclick="calcPress('/')">÷</button>
+        <button type="button" class="calc-key" onclick="calcPress('4')">4</button>
+        <button type="button" class="calc-key" onclick="calcPress('5')">5</button>
+        <button type="button" class="calc-key" onclick="calcPress('6')">6</button>
+        <button type="button" class="calc-key op" onclick="calcPress('*')">×</button>
+        <button type="button" class="calc-key" onclick="calcPress('1')">1</button>
+        <button type="button" class="calc-key" onclick="calcPress('2')">2</button>
+        <button type="button" class="calc-key" onclick="calcPress('3')">3</button>
+        <button type="button" class="calc-key op" onclick="calcPress('-')">-</button>
+        <button type="button" class="calc-key" onclick="calcClear()">C</button>
+        <button type="button" class="calc-key" onclick="calcPress('0')">0</button>
+        <button type="button" class="calc-key" onclick="calcPress('.')">.</button>
+        <button type="button" class="calc-key op" onclick="calcPress('+')">+</button>
+        <button type="button" class="calc-key" style="grid-column:span 2;" onclick="calcBackspace()">⌫ 退格</button>
+        <button type="button" class="calc-key eq" style="grid-column:span 2;" onclick="calcEval()">= 計算</button>
+      </div>
+
       <div class="card-hd" style="margin-bottom:5px;"><span class="label" style="margin:0;">選擇分類</span><button type="button" class="link-btn" onclick="goManageCatFromModal()">＋ 管理</button></div>
       <div id="mCatGrid" class="cat-grid"></div>
       <div class="card-hd" style="margin-bottom:5px;"><span class="label" style="margin:0;">支付方式</span><button type="button" class="link-btn" onclick="closeTxModal();switchTab('settings')">＋ 管理</button></div>
       <div id="mPmChips" class="chips"></div>
-      <div class="form-grid" style="margin-bottom:10px;">
-        <div><span class="label">日期</span><input id="mTxDate" type="date" class="field" required></div>
-        <div><span class="label">備註（選填）</span><input id="mTxNote" type="text" class="field" maxlength="40" placeholder="例：午餐、高鐵"></div>
+
+      <!-- 日期與備註改為獨立分行，徹底避免 iPhone 15 Pro Max 重疊 -->
+      <div style="margin-bottom:10px;">
+        <span class="label">日期</span>
+        <input id="mTxDate" type="date" class="field" required>
       </div>
+      <div style="margin-bottom:12px;">
+        <span class="label">備註（選填）</span>
+        <input id="mTxNote" type="text" class="field" maxlength="40" placeholder="例：午餐、高鐵">
+      </div>
+
       <div style="display:flex;gap:8px;">
         <button type="button" id="mDelBtn" class="btn btn-danger" style="display:none;padding:12px 15px;" onclick="deleteModalTx()">刪除</button>
         <button type="submit" id="mSaveBtn" class="btn btn-primary" style="flex:1;">儲存支出</button>
@@ -583,10 +629,8 @@
       </div>
       <span class="label">繳費金額</span>
       <div class="amt-wrap"><span>NT$</span><input id="payAmount" type="number" inputmode="numeric" min="1" step="1" onkeydown="if(event.key==='Enter'){event.preventDefault();this.form.requestSubmit();}" required></div>
-      <div class="form-grid" style="margin-bottom:10px;">
-        <div><span class="label">繳費日期</span><input id="payDate" type="date" class="field" required></div>
-        <div><span class="label">支出分類</span><input type="text" class="field" value="💳 信用卡繳費" disabled style="font-weight:700;"></div>
-      </div>
+      <div style="margin-bottom:10px;"><span class="label">繳費日期</span><input id="payDate" type="date" class="field" required></div>
+      <div style="margin-bottom:10px;"><span class="label">支出分類</span><input type="text" class="field" value="💳 信用卡繳費" disabled style="font-weight:700;"></div>
       <span class="label">扣款／資金來源</span>
       <div id="payFundingChips" class="chips"></div>
       <span class="label">交易備註</span>
@@ -710,6 +754,43 @@
   const getBrand = id => BRAND_LOGOS.find(b=>b.id===id) || BRAND_LOGOS[0];
   const getCat = (type,id) => (categories[type]||DEFAULT_CATEGORIES[type]||[]).find(c=>c.id===id) || {id,name:'未分類',icon:'📌',color:'#64748B',budget:0,locked:false};
   const getPm = id => paymentMethods.find(p=>p.id===id) || {id:'pm_deleted',name:'其他/已刪除',iconType:'emoji',icon:'🏷️',color:'#64748B',isCreditCard:false,initialBalance:0,creditLimit:0};
+
+  // 安全四則運算解析（不用 eval）
+  function evalMathExpr(expr) {
+    const cleaned = String(expr || '').replace(/×/g, '*').replace(/÷/g, '/').replace(/,/g, '').replace(/[^0-9+\-*/().]/g, '');
+    if (!cleaned) return 0;
+    const tokens = cleaned.match(/(\d+\.?\d*|[+\-*/()])/g);
+    if (!tokens) return 0;
+    const output = [], ops = [];
+    const prec = { '+': 1, '-': 1, '*': 2, '/': 2 };
+    for (let i = 0; i < tokens.length; i++) {
+      const tk = tokens[i];
+      if (!Number.isNaN(Number(tk))) output.push(Number(tk));
+      else if (tk === '-' && (i === 0 || ['+','-','*','/','('].includes(tokens[i-1]))) { output.push(0); ops.push('-'); }
+      else if (tk === '(') ops.push(tk);
+      else if (tk === ')') { while (ops.length && ops[ops.length-1] !== '(') output.push(ops.pop()); ops.pop(); }
+      else if (prec[tk]) { while (ops.length && ops[ops.length-1] !== '(' && prec[ops[ops.length-1]] >= prec[tk]) output.push(ops.pop()); ops.push(tk); }
+    }
+    while (ops.length) output.push(ops.pop());
+    const st = [];
+    for (const it of output) {
+      if (typeof it === 'number') st.push(it);
+      else {
+        const b = st.pop() ?? 0, a = st.pop() ?? 0;
+        if (it === '+') st.push(a + b);
+        else if (it === '-') st.push(a - b);
+        else if (it === '*') st.push(a * b);
+        else if (it === '/') st.push(b === 0 ? 0 : a / b);
+      }
+    }
+    const res = st.pop() ?? 0;
+    return Number.isFinite(res) ? Math.round(res) : 0;
+  }
+  function calcPress(ch) { const el = document.getElementById('mTxAmount'); el.value = (el.value || '') + ch; }
+  function calcClear() { document.getElementById('mTxAmount').value = ''; }
+  function calcBackspace() { const el = document.getElementById('mTxAmount'); el.value = el.value.slice(0, -1); }
+  function calcEval() { const el = document.getElementById('mTxAmount'); const v = evalMathExpr(el.value); if (v > 0) el.value = String(v); }
+  function toggleCalcPad() { const pad = document.getElementById('calcPad'); pad.style.display = pad.style.display === 'none' ? 'grid' : 'none'; }
 
   function applyTheme(themeId, notify=false){
     const valid = THEMES.some(t=>t.id===themeId) ? themeId : 'light';
@@ -1185,9 +1266,10 @@
   function openTxModal(editId=''){
     document.getElementById('editTxId').value=editId;
     const del=document.getElementById('mDelBtn'),banner=document.getElementById('txLinkBanner');
+    document.getElementById('calcPad').style.display='grid';
     if(editId){const tx=transactions.find(t=>t.id===editId);if(!tx)return;document.getElementById('txModalTitle').textContent='編輯紀錄';document.getElementById('mTxAmount').value=tx.amount;document.getElementById('mTxDate').value=tx.date;document.getElementById('mTxNote').value=tx.note||'';modalType=tx.type;modalCatId=tx.category;modalPmId=tx.paymentId;del.style.display='block';if(tx.cardPaymentLink){banner.style.display='flex';document.getElementById('txLinkText').textContent=`🔗 連動「${tx.cardPaymentLink.cardName}」${tx.cardPaymentLink.cycleLabel}`;}else banner.style.display='none';}
     else{document.getElementById('txModalTitle').textContent='記一筆';document.getElementById('mTxAmount').value='';document.getElementById('mTxDate').value=todayStr();document.getElementById('mTxNote').value='';modalType='expense';modalCatId=categories.expense[0].id;modalPmId=paymentMethods[0].id;del.style.display='none';banner.style.display='none';}
-    renderModalControls();document.getElementById('txModal').classList.add('open');setTimeout(()=>document.getElementById('mTxAmount').focus(),120);
+    renderModalControls();document.getElementById('txModal').classList.add('open');
   }
   function closeTxModal(){document.getElementById('txModal').classList.remove('open');}
   function setModalType(t){modalType=t;if(!categories[t].some(c=>c.id===modalCatId))modalCatId=categories[t][0].id;renderModalControls();}
@@ -1200,8 +1282,10 @@
     document.getElementById('mPmChips').innerHTML=paymentMethods.map(p=>`<button type="button" class="chip ${p.id===modalPmId?'active':''}" style="${p.id===modalPmId?`background:${p.color};`:''}" onclick="modalPmId='${esc(p.id)}';renderModalControls();">${renderAvatar(p,18)}<span>${esc(p.name)}</span></button>`).join('');
   }
   function submitTxModal(e){
-    e.preventDefault();const amt=parseInt(document.getElementById('mTxAmount').value,10),date=document.getElementById('mTxDate').value,note=document.getElementById('mTxNote').value.trim(),ed=document.getElementById('editTxId').value;
-    if(!amt||amt<=0||!date)return;
+    e.preventDefault();
+    const amt=evalMathExpr(document.getElementById('mTxAmount').value);
+    const date=document.getElementById('mTxDate').value,note=document.getElementById('mTxNote').value.trim(),ed=document.getElementById('editTxId').value;
+    if(!amt||amt<=0||!date){toast('請輸入正確金額');return;}
     if(ed){const i=transactions.findIndex(t=>t.id===ed);if(i!==-1){const u={...transactions[i],type:modalType,category:modalCatId,paymentId:modalPmId,amount:amt,date,note};transactions[i]=u;if(u.cardPaymentLink){const r=normPaid(paidRecords[u.cardPaymentLink.cycleKey]);if(r&&r.expenseTxId===u.id){if(u.type!=='expense'){delete paidRecords[u.cardPaymentLink.cycleKey];delete u.cardPaymentLink;}else paidRecords[u.cardPaymentLink.cycleKey]={...r,paidDate:u.date,amount:u.amount};}}}}
     else transactions.unshift({id:'tx_'+Date.now(),type:modalType,category:modalCatId,paymentId:modalPmId,amount:amt,date,note});
     const[y,m]=date.split('-').map(Number);curYear=y;curMonth=m-1;saveStorage();closeTxModal();renderAll();toast('已儲存交易');
