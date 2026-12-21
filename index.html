@@ -403,25 +403,28 @@
       </div>
 
       <div id="calcBox" class="moze-calc">
+        <button type="button" class="moze-ck" onclick="txAmt.value='';if(typeof updateInstPreview==='function')updateInstPreview();">C</button>
+        <button type="button" class="moze-ck op" onclick="cBack()" aria-label="刪除一碼">⌫</button>
+        <button type="button" class="moze-ck op" onclick="cPress('/')">÷</button>
+        <button type="button" class="moze-ck op" onclick="cPress('*')">×</button>
+
         <button type="button" class="moze-ck" onclick="cPress('7')">7</button>
         <button type="button" class="moze-ck" onclick="cPress('8')">8</button>
         <button type="button" class="moze-ck" onclick="cPress('9')">9</button>
-        <button type="button" class="moze-ck op" onclick="cPress('/')">÷</button>
+        <button type="button" class="moze-ck op" onclick="cPress('-')">-</button>
 
         <button type="button" class="moze-ck" onclick="cPress('4')">4</button>
         <button type="button" class="moze-ck" onclick="cPress('5')">5</button>
         <button type="button" class="moze-ck" onclick="cPress('6')">6</button>
-        <button type="button" class="moze-ck op" onclick="cPress('*')">×</button>
+        <button type="button" class="moze-ck op" onclick="cPress('+')">+</button>
 
         <button type="button" class="moze-ck" onclick="cPress('1')">1</button>
         <button type="button" class="moze-ck" onclick="cPress('2')">2</button>
         <button type="button" class="moze-ck" onclick="cPress('3')">3</button>
-        <button type="button" class="moze-ck op" onclick="cPress('-')">-</button>
+        <button type="button" class="moze-ck ok" style="grid-row:span 2;" onclick="cEval()">=</button>
 
-        <button type="button" class="moze-ck" onclick="txAmt.value=''">C</button>
-        <button type="button" class="moze-ck" onclick="cPress('0')">0</button>
-        <button type="button" class="moze-ck op" onclick="cPress('+')">+</button>
-        <button type="button" class="moze-ck ok" onclick="cEval()">=</button>
+        <button type="button" class="moze-ck" style="grid-column:span 2;" onclick="cPress('0')">0</button>
+        <button type="button" class="moze-ck" onclick="cPress('00')">00</button>
       </div>
 
       <div style="display:flex;gap:8px;margin-top:10px;">
@@ -570,7 +573,8 @@ function getBillingCycleInfo(card, dateStr){
   const prevY = prev.getFullYear(), prevM = prev.getMonth() + 1;
   const prevMax = new Date(prevY, prevM, 0).getDate();
   const prevEff = Math.min(bDay, prevMax);
-  const startDate = `${prevY}-${pad2(prevM)}-${pad2(Math.min(prevEff + 1, prevMax))}`;
+  const startObj = new Date(prevY, prevM - 1, prevEff + 1);
+  const startDate = `${startObj.getFullYear()}-${pad2(startObj.getMonth() + 1)}-${pad2(startObj.getDate())}`;
   const endMax = new Date(startY, startM, 0).getDate();
   const endEff = Math.min(bDay, endMax);
   const endDate = `${startY}-${pad2(startM)}-${pad2(endEff)}`;
@@ -671,6 +675,7 @@ function evalExpr(expr){
   return Math.round(st.pop()||0);
 }
 function cPress(v){txAmt.value+=v;}
+function cBack(){txAmt.value=String(txAmt.value||'').slice(0,-1);if(typeof updateInstPreview==='function')updateInstPreview();}
 function cEval(){const v=evalExpr(txAmt.value);if(v>0)txAmt.value=v;}
 function showCalc(force=true){calcBox.style.display=force?'grid':'none';}
 
@@ -1128,12 +1133,13 @@ function recTxList(cardId, cyc){
     .filter(t => {
       if(t.type!=='expense' || t.from!==cardId) return false;
       if(!cyc) return true;
-      if(card && card.billingDay){
-        return getBillingCycleInfo(card, t.date).cycle === cyc;
+      const bDay = Number(card && card.billingDay ? card.billingDay : 0);
+      if(bDay >= 1 && bDay <= 31){
+        return getBillingCycleInfo(card, t.date || today()).cycle === cyc;
       }
       return (t.date||'').startsWith(cyc);
     })
-    .sort((a,b)=>b.date.localeCompare(a.date));
+    .sort((a,b)=>(b.date||'').localeCompare(a.date||''));
 }
 function toggleRecTx(txId){
   state.clearedTxIds = state.clearedTxIds || [];
