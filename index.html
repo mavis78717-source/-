@@ -220,6 +220,19 @@
     .inst-prev{font-size:11px;color:var(--primary);font-weight:700;margin-top:6px;}
     .inst-badge{display:inline-flex;align-items:center;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:800;background:var(--soft);color:var(--primary);margin-left:5px;}
 
+    .pie-wrap{display:flex;align-items:center;gap:14px;margin-bottom:14px;flex-wrap:wrap;justify-content:center;}
+    .pie-chart{width:164px;height:164px;position:relative;flex-shrink:0;display:flex;align-items:center;justify-content:center;}
+    .pie-svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 6px 14px rgba(15,23,42,.12));}
+    .pie-slice{cursor:pointer;transition:transform .16s ease, opacity .16s ease, filter .16s ease;transform-origin:80px 80px;}
+    .pie-slice:hover{opacity:.92;filter:brightness(1.06);}
+    .pie-slice.active{transform:scale(1.06);filter:drop-shadow(0 3px 8px rgba(15,23,42,.22));}
+    .pie-slice.dim{opacity:.55;}
+    .pie-hole{position:absolute;inset:36px;border-radius:50%;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4px;pointer-events:none;box-shadow:inset 0 1px 4px rgba(15,23,42,.06);}
+    .pie-hole small{font-size:10px;color:var(--muted);font-weight:700;}
+    .pie-hole strong{font-size:13px;font-weight:900;margin-top:2px;}
+    .cat-sum-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px;border-radius:14px;background:var(--card2);border:1px solid var(--border);margin-bottom:8px;cursor:pointer;}
+    .cat-sum-row.active{border-color:var(--primary);background:var(--soft);}
+    .cat-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
     .toast{position:fixed;top:calc(16px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:rgba(15,23,42,.92);color:#fff;padding:8px 18px;border-radius:999px;font-size:12px;font-weight:700;display:none;z-index:90;}
     .toast.show{display:block;}
   </style>
@@ -274,9 +287,20 @@
     </section>
 
     <section id="p-stats" class="panel">
+      <div class="card" style="padding:11px;">
+        <div class="seg">
+          <button type="button" id="st-expense" class="active" onclick="setStatsType('expense')">支出結構</button>
+          <button type="button" id="st-income" onclick="setStatsType('income')">收入結構</button>
+        </div>
+      </div>
       <div class="card">
-        <div class="chd"><h2>支出結構</h2><strong id="stTotal" style="color:var(--exp);">NT$ 0</strong></div>
+        <div class="chd"><h2 id="stTitle">支出結構</h2><strong id="stTotal" style="color:var(--exp);">NT$ 0</strong></div>
+        <div id="stPieWrap" class="pie-wrap"></div>
         <div id="stBars"></div>
+      </div>
+      <div id="stDetailCard" class="card" style="display:none;">
+        <div class="chd"><h2 id="stDetailTitle">分類細項</h2><button type="button" class="link" onclick="clearStatsCat()">收合</button></div>
+        <div id="stDetailList"></div>
       </div>
     </section>
 
@@ -778,16 +802,121 @@ function renderList(){
   listBox.innerHTML=list.length?`<div class="card" style="padding:6px 10px;">${list.map(txHtml).join('')}</div>`:'<div class="card note" style="text-align:center;">沒有符合的紀錄</div>';
 }
 
+let statsType = 'expense', statsSelectedCat = '';
+function setStatsType(t){
+  statsType = t;
+  statsSelectedCat = '';
+  ['expense','income'].forEach(k=>{
+    const el = document.getElementById('st-'+k);
+    if(el) el.classList.toggle('active', k===t);
+  });
+  renderStats();
+}
+function selectStatsCat(catId){
+  statsSelectedCat = (statsSelectedCat === catId) ? '' : catId;
+  renderStats();
+}
+function clearStatsCat(){
+  statsSelectedCat = '';
+  renderStats();
+}
 function renderStats(){
-  const mTx=state.txs.filter(t=>t.date?.startsWith(ym())&&t.type==='expense');
-  const tot=mTx.reduce((s,t)=>s+t.amt,0);
-  stTotal.textContent=fmt(tot);
-  const map={};mTx.forEach(t=>map[t.cat]=(map[t.cat]||0)+t.amt);
-  stBars.innerHTML=Object.entries(map).sort((a,b)=>b[1]-a[1]).map(([id,amt])=>{
-    const c=getCats('expense').find(x=>x.id===id)||{name:'其他',icon:'📌',color:'#64748B'};
-    const pct=tot?(amt/tot*100).toFixed(1):0;
-    return `<div style="margin-bottom:10px;"><div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700;"><span>${c.icon} ${c.name}</span><span>${fmt(amt)} (${pct}%)</span></div><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${c.color};"></div></div></div>`;
-  }).join('')||'<div class="note">本月尚無支出</div>';
+  const isInc = statsType === 'income';
+  const mTx = state.txs.filter(t=>t.date?.startsWith(ym()) && t.type===statsType);
+  const tot = mTx.reduce((s,t)=>s+Number(t.amt||0), 0);
+  const titleEl = document.getElementById('stTitle');
+  if(titleEl) titleEl.textContent = isInc ? '收入結構' : '支出結構';
+  stTotal.textContent = fmt(tot);
+  stTotal.style.color = isInc ? 'var(--inc)' : 'var(--exp)';
+
+  const map = {};
+  mTx.forEach(t=>{
+    const k = t.cat || (isInc ? 'oth' : 'other');
+    map[k] = (map[k] || 0) + Number(t.amt || 0);
+  });
+  const entries = Object.entries(map).sort((a,b)=>b[1]-a[1]);
+  const pieWrap = document.getElementById('stPieWrap');
+
+  if(!entries.length || tot <= 0){
+    if(pieWrap) pieWrap.innerHTML = '';
+    stBars.innerHTML = `<div class="note">本月尚無${isInc?'收入':'支出'}</div>`;
+    const dc = document.getElementById('stDetailCard');
+    if(dc) dc.style.display = 'none';
+    return;
+  }
+
+  const cx = 80, cy = 80, r = 68;
+  let startAngle = -Math.PI / 2;
+  const paths = entries.map(([id, amt])=>{
+    const c = getCats(statsType).find(x=>x.id===id) || {name:'其他',icon:'📌',color:'#64748B'};
+    const sliceAngle = (amt / tot) * Math.PI * 2;
+    const isSel = statsSelectedCat === id;
+    const hasSel = !!statsSelectedCat;
+    const cls = `pie-slice ${isSel ? 'active' : (hasSel ? 'dim' : '')}`;
+    const pct = (amt / tot * 100).toFixed(1);
+    const titleTxt = `${c.name} ${fmt(amt)} (${pct}%)`;
+
+    if(entries.length === 1 || sliceAngle >= Math.PI * 2 - 0.0001){
+      return `<circle class="${cls}" cx="${cx}" cy="${cy}" r="${r}" fill="${c.color}" onclick="selectStatsCat('${esc(id)}')"><title>${esc(titleTxt)}</title></circle>`;
+    }
+    const endAngle = startAngle + sliceAngle;
+    const x1 = (cx + r * Math.cos(startAngle)).toFixed(2);
+    const y1 = (cy + r * Math.sin(startAngle)).toFixed(2);
+    const x2 = (cx + r * Math.cos(endAngle)).toFixed(2);
+    const y2 = (cy + r * Math.sin(endAngle)).toFixed(2);
+    const largeArc = sliceAngle > Math.PI ? 1 : 0;
+    const d = `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${largeArc} 1 ${x2} ${y2} Z`;
+    startAngle = endAngle;
+    return `<path class="${cls}" d="${d}" fill="${c.color}" stroke="var(--card)" stroke-width="1.5" onclick="selectStatsCat('${esc(id)}')"><title>${esc(titleTxt)}</title></path>`;
+  }).join('');
+
+  const selCatObj = statsSelectedCat ? (getCats(statsType).find(x=>x.id===statsSelectedCat) || {name:'其他',icon:'📌'}) : null;
+  const selAmt = statsSelectedCat ? (map[statsSelectedCat] || 0) : tot;
+  const centerLabel = selCatObj ? `${selCatObj.icon} ${selCatObj.name}` : (isInc ? '總收入' : '總支出');
+
+  if(pieWrap){
+    pieWrap.innerHTML = `
+      <div class="pie-chart">
+        <svg class="pie-svg" viewBox="0 0 160 160" aria-label="${isInc?'收入結構圓餅圖':'支出結構圓餅圖'}">${paths}</svg>
+        <div class="pie-hole">
+          <small>${esc(centerLabel)}</small>
+          <strong style="color:${isInc?'var(--inc)':'var(--exp)'};">${fmt(selAmt)}</strong>
+        </div>
+      </div>`;
+  }
+
+  stBars.innerHTML = entries.map(([id, amt])=>{
+    const c = getCats(statsType).find(x=>x.id===id) || {name:'其他',icon:'📌',color:'#64748B'};
+    const pct = tot ? (amt/tot*100).toFixed(1) : 0;
+    const active = statsSelectedCat === id;
+    return `
+      <div class="cat-sum-row ${active?'active':''}" onclick="selectStatsCat('${esc(id)}')">
+        <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+          <span class="cat-dot" style="background:${c.color};"></span>
+          <span style="font-size:13px;font-weight:800;">${c.icon} ${esc(c.name)}</span>
+          <span class="note">(${pct}%)</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <strong style="font-size:13px;font-weight:900;color:${isInc?'var(--inc)':'var(--exp)'};">${fmt(amt)}</strong>
+          <span class="note">›</span>
+        </div>
+      </div>`;
+  }).join('');
+
+  const detailCard = document.getElementById('stDetailCard');
+  const detailTitle = document.getElementById('stDetailTitle');
+  const detailList = document.getElementById('stDetailList');
+  if(statsSelectedCat && detailCard && detailTitle && detailList){
+    const c = getCats(statsType).find(x=>x.id===statsSelectedCat) || {name:'其他',icon:'📌'};
+    const items = mTx
+      .filter(t => (t.cat || (isInc ? 'oth' : 'other')) === statsSelectedCat)
+      .sort((a,b) => String(b.date||'').localeCompare(String(a.date||'')));
+    detailTitle.textContent = `${c.icon} ${c.name}・本月細項（${items.length} 筆）`;
+    detailList.innerHTML = items.length ? items.map(txHtml).join('') : '<div class="note">此分類尚無細項</div>';
+    detailCard.style.display = 'block';
+  }else if(detailCard){
+    detailCard.style.display = 'none';
+  }
 }
 
 
