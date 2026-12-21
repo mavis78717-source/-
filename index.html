@@ -427,6 +427,12 @@
         <button type="button" class="moze-ck" onclick="cPress('00')">00</button>
       </div>
 
+      <div id="instEditBox" class="inst-box" style="display:none;margin-top:8px;">
+        <label class="inst-toggle">
+          <input type="checkbox" id="instSyncFuture" checked>
+          <span>同步更新此分期後續期數（金額、分類、備註與日期平移）</span>
+        </label>
+      </div>
       <div style="display:flex;gap:8px;margin-top:10px;">
         <button type="button" id="delBtn" class="btn btn-d" style="display:none;padding:12px 15px;" onclick="delTx()">刪除</button>
         <button type="submit" id="saveBtn" class="btn btn-p" style="flex:1;">儲存支出</button>
@@ -469,6 +475,11 @@
       <div class="rec-box"><small>已勾選對帳</small><strong id="recClearedAmt">NT$ 0</strong></div>
       <div class="rec-box"><small>帳單差額</small><strong id="recDiffAmt">NT$ 0</strong></div>
       <div class="rec-box"><small>核對進度</small><strong id="recProg">0 / 0</strong></div>
+    </div>
+    <div class="seg" style="margin-bottom:8px;">
+      <button type="button" id="rm-billing" class="active" onclick="setRecMode('billing')">依結帳週期</button>
+      <button type="button" id="rm-calendar" onclick="setRecMode('calendar')">依自然月</button>
+      <button type="button" id="rm-all" onclick="setRecMode('all')">全部期別</button>
     </div>
     <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
       <button type="button" class="btn btn-s" style="flex:1;" onclick="setRecFilter('all')">全部</button>
@@ -939,8 +950,8 @@ function pickPm(id){
 
 function openTx(id=''){
   editId.value=id;showCalc(true);
-  if(id){const t=state.txs.find(x=>x.id===id);if(!t)return;txAmt.value=t.amt;txDate.value=t.date;txNote.value=t.note||'';txType=t.type;txCat=t.cat||'food';txFrom=t.from;txTo=t.to||state.accounts.find(a=>a.isCard)?.id||'';delBtn.style.display='block';}
-  else{txAmt.value='';txDate.value=today();txNote.value='';txType='expense';txCat='food';txFrom=state.accounts[0]?.id||'';txTo=state.accounts.find(a=>a.isCard)?.id||'';delBtn.style.display='none';if(document.getElementById('instEnabled')){document.getElementById('instEnabled').checked=false;document.getElementById('instMonths').value='3';document.getElementById('instMode').value='spread';}}
+  if(id){const t=state.txs.find(x=>x.id===id);if(!t)return;txAmt.value=t.amt;txDate.value=t.date;txNote.value=t.note||'';txType=t.type;txCat=t.cat||'food';txFrom=t.from;txTo=t.to||state.accounts.find(a=>a.isCard)?.id||'';delBtn.style.display='block';const ie=document.getElementById('instEditBox');if(ie){const hasGrp=!!(t.installment&&t.installment.groupId);ie.style.display=hasGrp?'block':'none';if(document.getElementById('instSyncFuture'))document.getElementById('instSyncFuture').checked=true;}}
+  else{txAmt.value='';txDate.value=today();txNote.value='';txType='expense';txCat='food';txFrom=state.accounts[0]?.id||'';txTo=state.accounts.find(a=>a.isCard)?.id||'';delBtn.style.display='none';const ie=document.getElementById('instEditBox');if(ie)ie.style.display='none';if(document.getElementById('instEnabled')){document.getElementById('instEnabled').checked=false;document.getElementById('instMonths').value='3';document.getElementById('instMode').value='spread';}}
   renderTxForm();txModal.classList.add('open');
 }
 function closeTx(){txModal.classList.remove('open');}
@@ -1058,7 +1069,44 @@ function saveTx(e){
     save();closeTx();render();toast(`已建立 ${n} 期分期攤還`);
     return;
   }
-  if(editId.value){const i=state.txs.findIndex(x=>x.id===editId.value);if(i!==-1)state.txs[i]=rec;}else state.txs.unshift(rec);
+  if(editId.value){
+    const i=state.txs.findIndex(x=>x.id===editId.value);
+    if(i!==-1){
+      const oldTx=state.txs[i];
+      const syncFuture = !!(oldTx.installment && oldTx.installment.groupId && document.getElementById('instSyncFuture')?.checked);
+      if(syncFuture){
+        const grpId = oldTx.installment.groupId;
+        const curIdx = Number(oldTx.installment.index || 1);
+        const cnt = Number(oldTx.installment.count || 1);
+        const baseTitle = (txNote.value.trim() || oldTx.note || '').replace(/（\d+\/\d+期）$/,'').trim() || (getCats('expense').find(x=>x.id===txCat)?.name || '分期消費');
+        const oldDateMs = new Date((oldTx.date||today())+'T00:00:00').getTime();
+        const newDateMs = new Date((txDate.value||today())+'T00:00:00').getTime();
+        const deltaDays = Math.round((newDateMs - oldDateMs) / 86400000);
+        state.txs = state.txs.map(item=>{
+          if(item.installment && item.installment.groupId === grpId){
+            const idx = Number(item.installment.index || 1);
+            if(idx === curIdx){
+              return {...rec, installment:item.installment, note:`${baseTitle}（${idx}/${cnt}期）`};
+            }
+            if(idx > curIdx){
+              const shifted = deltaDays ? addMonthsDate(item.date, 0) : item.date;
+              let nextDate = item.date;
+              if(deltaDays){
+                const dObj = new Date((item.date||today())+'T00:00:00');
+                dObj.setDate(dObj.getDate() + deltaDays);
+                nextDate = `${dObj.getFullYear()}-${pad2(dObj.getMonth()+1)}-${pad2(dObj.getDate())}`;
+              }
+              return {...item, amt, cat:txType==='transfer'?'':txCat, from:txFrom, date:nextDate, note:`${baseTitle}（${idx}/${cnt}期）`};
+            }
+          }
+          return item;
+        });
+        save();closeTx();render();toast(`已同步更新第 ${curIdx} 期及後續分期紀錄`);
+        return;
+      }
+      state.txs[i]=rec;
+    }
+  }else state.txs.unshift(rec);
   save();closeTx();render();toast('已儲存');
 }
 function delTx(){state.txs=state.txs.filter(x=>x.id!==editId.value);save();closeTx();render();toast('已刪除');}
@@ -1103,7 +1151,7 @@ async function pushSync(){
 }
 
 
-let recCardId = '', recFilter = 'all';
+let recCardId = '', recFilter = 'all', recMode = 'billing';
 function openRec(cardId, cycleStr=''){
   const card = state.accounts.find(a=>a.id===cardId);
   if(!card || !card.isCard){ toast('請選擇信用卡帳戶'); return; }
@@ -1119,6 +1167,14 @@ function openRec(cardId, cycleStr=''){
 }
 function closeRec(){ document.getElementById('recModal').classList.remove('open'); }
 function setRecFilter(f){ recFilter = f; renderRec(); }
+function setRecMode(m){
+  recMode = m;
+  ['billing','calendar','all'].forEach(k=>{
+    const el = document.getElementById('rm-'+k);
+    if(el) el.classList.toggle('active', k===m);
+  });
+  renderRec();
+}
 function saveStmtAmt(){
   const cyc = document.getElementById('recCycle').value || ym();
   const val = document.getElementById('recStmtAmt').value;
@@ -1132,7 +1188,8 @@ function recTxList(cardId, cyc){
   return state.txs
     .filter(t => {
       if(t.type!=='expense' || t.from!==cardId) return false;
-      if(!cyc) return true;
+      if(recMode === 'all' || !cyc) return true;
+      if(recMode === 'calendar') return (t.date||'').startsWith(cyc);
       const bDay = Number(card && card.billingDay ? card.billingDay : 0);
       if(bDay >= 1 && bDay <= 31){
         return getBillingCycleInfo(card, t.date || today()).cycle === cyc;
@@ -1207,8 +1264,14 @@ function renderRec(){
   const card = state.accounts.find(a=>a.id===recCardId);
   const rangeEl = document.getElementById('recCycleRange');
   if(rangeEl && card){
-    const info = getBillingCycleInfo(card, `${cyc}-${pad2(Math.min(Number(card.billingDay||10),28))}`);
-    rangeEl.textContent = `結帳日每月 ${card.billingDay||10} 號・區間：${info.range}`;
+    if(recMode === 'all'){
+      rangeEl.textContent = `顯示 ${card.name} 所有期別刷卡紀錄（共 ${allList.length} 筆）`;
+    }else if(recMode === 'calendar'){
+      rangeEl.textContent = `自然月模式：${cyc}-01 ～ ${cyc}-${pad2(new Date(Number(cyc.split('-')[0]), Number(cyc.split('-')[1]), 0).getDate())}`;
+    }else{
+      const info = getBillingCycleInfo(card, `${cyc}-${pad2(Math.min(Number(card.billingDay||10),28))}`);
+      rangeEl.textContent = `結帳日每月 ${card.billingDay||10} 號・區間：${info.range}`;
+    }
   }
   renderRecSummary(cyc);
 }
