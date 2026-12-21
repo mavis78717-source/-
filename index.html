@@ -463,7 +463,11 @@
     <div class="grid2" style="margin-bottom:6px;">
       <div>
         <span class="label">對帳期別</span>
-        <input id="recCycle" type="month" class="field" onchange="renderRec()">
+        <div style="display:flex;align-items:center;gap:4px;">
+          <button type="button" class="btn btn-g" style="padding:8px 9px;" onclick="shiftRecCycle(-1)" aria-label="上一期">‹</button>
+          <input id="recCycle" type="month" class="field" style="text-align:center;padding:8px 4px;font-size:14px;" onchange="renderRec()" oninput="renderRec()">
+          <button type="button" class="btn btn-g" style="padding:8px 9px;" onclick="shiftRecCycle(1)" aria-label="下一期">›</button>
+        </div>
       </div>
       <div>
         <span class="label">銀行帳單總金額（NT$）</span>
@@ -1157,6 +1161,8 @@ function openRec(cardId, cycleStr=''){
   if(!card || !card.isCard){ toast('請選擇信用卡帳戶'); return; }
   recCardId = cardId;
   recFilter = 'all';
+  recMode = 'billing';
+  ['billing','calendar','all'].forEach(k=>{const el=document.getElementById('rm-'+k);if(el)el.classList.toggle('active',k==='billing');});
   document.getElementById('recTitle').textContent = `💳 ${card.name}・帳單對帳`;
   const cyc = cycleStr || ym();
   document.getElementById('recCycle').value = cyc;
@@ -1166,6 +1172,19 @@ function openRec(cardId, cycleStr=''){
   renderRec();
 }
 function closeRec(){ document.getElementById('recModal').classList.remove('open'); }
+function normalizeCycle(val){
+  const s = String(val || '').trim().replace(/\//g, '-');
+  const m = s.match(/^(\d{4})-(\d{1,2})/);
+  if(m) return `${m[1]}-${pad2(Number(m[2]))}`;
+  return ym();
+}
+function shiftRecCycle(delta){
+  const cur = normalizeCycle(document.getElementById('recCycle').value);
+  const [y, m] = cur.split('-').map(Number);
+  const d = new Date(y, m - 1 + delta, 1);
+  document.getElementById('recCycle').value = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`;
+  renderRec();
+}
 function setRecFilter(f){ recFilter = f; renderRec(); }
 function setRecMode(m){
   recMode = m;
@@ -1176,7 +1195,7 @@ function setRecMode(m){
   renderRec();
 }
 function saveStmtAmt(){
-  const cyc = document.getElementById('recCycle').value || ym();
+  const cyc = normalizeCycle(document.getElementById('recCycle').value);
   const val = document.getElementById('recStmtAmt').value;
   state.stmtAmounts = state.stmtAmounts || {};
   if(val === '') delete state.stmtAmounts[`${recCardId}@${cyc}`];
@@ -1185,18 +1204,20 @@ function saveStmtAmt(){
 }
 function recTxList(cardId, cyc){
   const card = state.accounts.find(a=>a.id===cardId);
+  const targetCyc = normalizeCycle(cyc);
   return state.txs
     .filter(t => {
       if(t.type!=='expense' || t.from!==cardId) return false;
       if(recMode === 'all' || !cyc) return true;
-      if(recMode === 'calendar') return (t.date||'').startsWith(cyc);
+      const dStr = String(t.date || '').replace(/\//g, '-');
+      if(recMode === 'calendar') return dStr.startsWith(targetCyc);
       const bDay = Number(card && card.billingDay ? card.billingDay : 0);
       if(bDay >= 1 && bDay <= 31){
-        return getBillingCycleInfo(card, t.date || today()).cycle === cyc;
+        return getBillingCycleInfo(card, dStr || today()).cycle === targetCyc;
       }
-      return (t.date||'').startsWith(cyc);
+      return dStr.startsWith(targetCyc);
     })
-    .sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+    .sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
 }
 function toggleRecTx(txId){
   state.clearedTxIds = state.clearedTxIds || [];
@@ -1206,7 +1227,7 @@ function toggleRecTx(txId){
   save(); renderRec(); render();
 }
 function toggleAllRec(on){
-  const cyc = document.getElementById('recCycle').value || ym();
+  const cyc = normalizeCycle(document.getElementById('recCycle').value);
   const list = recTxList(recCardId, cyc);
   state.clearedTxIds = Array.from(new Set(state.clearedTxIds || []));
   if(on){
@@ -1234,7 +1255,7 @@ function renderRecSummary(cyc){
   document.getElementById('recProg').textContent = `${clearedList.length} / ${list.length}`;
 }
 function renderRec(){
-  const cyc = document.getElementById('recCycle').value || ym();
+  const cyc = normalizeCycle(document.getElementById('recCycle').value);
   const stmtKey = `${recCardId}@${cyc}`;
   if(document.activeElement !== document.getElementById('recStmtAmt')){
     document.getElementById('recStmtAmt').value = (state.stmtAmounts && state.stmtAmounts[stmtKey] != null) ? state.stmtAmounts[stmtKey] : '';
@@ -1276,7 +1297,7 @@ function renderRec(){
   renderRecSummary(cyc);
 }
 function finishRecCycle(goPay=false){
-  const cyc = document.getElementById('recCycle').value || ym();
+  const cyc = normalizeCycle(document.getElementById('recCycle').value);
   state.reconciledCycles = state.reconciledCycles || [];
   const tag = `${recCardId}@${cyc}`;
   if(!state.reconciledCycles.includes(tag)) state.reconciledCycles.push(tag);
