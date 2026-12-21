@@ -223,14 +223,15 @@
     .pie-wrap{display:flex;align-items:center;gap:14px;margin-bottom:14px;flex-wrap:wrap;justify-content:center;}
     .pie-chart{width:164px;height:164px;position:relative;flex-shrink:0;display:flex;align-items:center;justify-content:center;}
     .pie-svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 6px 14px rgba(15,23,42,.12));}
-    .pie-slice{cursor:pointer;transition:transform .16s ease, opacity .16s ease, filter .16s ease;transform-origin:80px 80px;}
+    .pie-slice{cursor:pointer;touch-action:manipulation;transition:transform .16s ease, opacity .16s ease, filter .16s ease;transform-origin:80px 80px;}
     .pie-slice:hover{opacity:.92;filter:brightness(1.06);}
     .pie-slice.active{transform:scale(1.06);filter:drop-shadow(0 3px 8px rgba(15,23,42,.22));}
     .pie-slice.dim{opacity:.55;}
     .pie-hole{position:absolute;inset:36px;border-radius:50%;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4px;pointer-events:none;box-shadow:inset 0 1px 4px rgba(15,23,42,.06);}
     .pie-hole small{font-size:10px;color:var(--muted);font-weight:700;}
     .pie-hole strong{font-size:13px;font-weight:900;margin-top:2px;}
-    .cat-sum-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px;border-radius:14px;background:var(--card2);border:1px solid var(--border);margin-bottom:8px;cursor:pointer;}
+    .cat-sum-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px;border-radius:14px;background:var(--card2);border:1px solid var(--border);margin-bottom:8px;cursor:pointer;touch-action:manipulation;}
+    #stDetailCard{scroll-margin-top:150px;}
     .cat-sum-row.active{border-color:var(--primary);background:var(--soft);}
     .cat-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
     .toast{position:fixed;top:calc(16px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:rgba(15,23,42,.92);color:#fff;padding:8px 18px;border-radius:999px;font-size:12px;font-weight:700;display:none;z-index:90;}
@@ -857,7 +858,7 @@ function renderStats(){
     const titleTxt = `${c.name} ${fmt(amt)} (${pct}%)`;
 
     if(entries.length === 1 || sliceAngle >= Math.PI * 2 - 0.0001){
-      return `<circle class="${cls}" cx="${cx}" cy="${cy}" r="${r}" fill="${c.color}" onclick="selectStatsCat('${esc(id)}')"><title>${esc(titleTxt)}</title></circle>`;
+      return `<circle class="${cls}" data-cat="${esc(id)}" cx="${cx}" cy="${cy}" r="${r}" fill="${c.color}"><title>${esc(titleTxt)}</title></circle>`;
     }
     const endAngle = startAngle + sliceAngle;
     const x1 = (cx + r * Math.cos(startAngle)).toFixed(2);
@@ -867,7 +868,7 @@ function renderStats(){
     const largeArc = sliceAngle > Math.PI ? 1 : 0;
     const d = `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${largeArc} 1 ${x2} ${y2} Z`;
     startAngle = endAngle;
-    return `<path class="${cls}" d="${d}" fill="${c.color}" stroke="var(--card)" stroke-width="1.5" onclick="selectStatsCat('${esc(id)}')"><title>${esc(titleTxt)}</title></path>`;
+    return `<path class="${cls}" d="${d}" fill="${c.color}" stroke="var(--card)" stroke-width="1.5" data-cat="${esc(id)}"><title>${esc(titleTxt)}</title></path>`;
   }).join('');
 
   const selCatObj = statsSelectedCat ? (getCats(statsType).find(x=>x.id===statsSelectedCat) || {name:'其他',icon:'📌'}) : null;
@@ -890,7 +891,7 @@ function renderStats(){
     const pct = tot ? (amt/tot*100).toFixed(1) : 0;
     const active = statsSelectedCat === id;
     return `
-      <div class="cat-sum-row ${active?'active':''}" onclick="selectStatsCat('${esc(id)}')">
+      <div class="cat-sum-row ${active?'active':''}" data-cat="${esc(id)}">
         <div style="display:flex;align-items:center;gap:8px;min-width:0;">
           <span class="cat-dot" style="background:${c.color};"></span>
           <span style="font-size:13px;font-weight:800;">${c.icon} ${esc(c.name)}</span>
@@ -914,10 +915,28 @@ function renderStats(){
     detailTitle.textContent = `${c.icon} ${c.name}・本月細項（${items.length} 筆）`;
     detailList.innerHTML = items.length ? items.map(txHtml).join('') : '<div class="note">此分類尚無細項</div>';
     detailCard.style.display = 'block';
+    if(statsShouldScroll){
+      statsShouldScroll = false;
+      requestAnimationFrame(()=>detailCard.scrollIntoView({behavior:'smooth',block:'nearest'}));
+    }
   }else if(detailCard){
     detailCard.style.display = 'none';
   }
 }
+let statsShouldScroll = false;
+(function bindStatsDelegation(){
+  const statsPanel = document.getElementById('p-stats');
+  if(!statsPanel || statsPanel.dataset.bound) return;
+  statsPanel.dataset.bound = '1';
+  statsPanel.addEventListener('click', (e)=>{
+    const target = e.target.closest('[data-cat]');
+    if(!target) return;
+    const catId = target.getAttribute('data-cat');
+    if(!catId) return;
+    statsShouldScroll = (statsSelectedCat !== catId);
+    selectStatsCat(catId);
+  });
+})();
 
 
 function getCats(type){
